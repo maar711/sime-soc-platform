@@ -1,0 +1,36 @@
+# ═══════════════════════════════════════════════════════════════════
+# SOC Platform — اصطلاحات التنسيق الموحّدة
+# الغرض: منع فروق التنسيق بين أجهزة الفريق (Windows / Linux) قبل أن
+#        تتحوّل إلى فروق فعلية في الـ Diffs.
+# ═══════════════════════════════════════════════════════════════════
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# ─── Python ─────────────────────────────────────────────────────────
+[*.py]
+max_line_length = 100
+
+# ─── TypeScript / JavaScript / JSON / YAML ──────────────────────────
+[*.{ts,tsx,js,jsx,json,jsonc,yml,yaml,css,scss,html}]
+indent_size = 2
+
+# ─── Markdown (لا تُشذّب المسافات — مسافتان = فاصل سطر) ─────────────
+[*.md]
+trim_trailing_whitespace = false
+indent_size = 2
+
+# ─── ملفات Wazuh / Syslog-ng والإعدادات ─────────────────────────────
+[*.{xml,conf}]
+indent_size = 2
+
+# ─── Docker / Makefile (تابات إلزامية) ──────────────────────────────
+[{Dockerfile,Dockerfile.*,Makefile,*.mk}]
+indent_style = tab

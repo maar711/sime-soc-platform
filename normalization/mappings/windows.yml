@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين أحداث Windows Security → ECS — المرحلة 3 / المهمة 30
+# ─────────────────────────────────────────────────────────────────────────
+# كل مصدر على نمط: يُفعِّل وسيط خطهم الخام ويملأ حقل ECS مستهدَف.
+# القاعدة الحاكمة: لا تعيين يخالف ECS إن وُجد حقل ECS مطابق.
+# ─────────────────────────────────────────────────────────────────────────
+
+# كيف نستخرج الحقول من سطر Windows الخام (JSON لكائن حدث):
+#   event.id          = EventID
+#   @timestamp        = Timestamp (parsed)
+#   host.hostname     = Computer
+#   log.level         = Channel
+#   user.name         = Target_User أو User
+#   source.ip         = Source_IP (عند وجودها)
+#   event.outcome     = success/failure حسب الكلمة
+
+# خريطة تحديد الحقل المعرّف لأفق ECS — لكل EventID نعرف معناه:
+event_type_by_id:
+  4624:  { category: authentication, type: start,        outcome: success, severity: 6,  action: logon_success }
+  4625:  { category: authentication, type: start_failure, outcome: failure, severity: 8,  action: logon_failed }
+  4672:  { category: authentication, type: privilege,    outcome: success, severity: 7,  action: special_privileges }
+  4720:  { category: account,        type: creation,     outcome: success, severity: 9,  action: user_account_created }
+  4728:  { category: group,          type: membership,   outcome: success, severity: 7,  action: member_added_to_privileged_group }
+  4648:  { category: authentication, type: start,        outcome: success, severity: 5,  action: explicit_credential }
+  4624_anon: { category: authentication, type: start,    outcome: success, severity: 10, action: anonymous_logon }
+
+# الحقل الذي يحمل اسم المستخدم لكل EventID (مفتاح في السطر الخام):
+user_field_by_id:
+  4624: TargetUserName
+  4625: TargetUserName
+  4720: SamAccountName
+  4672: SubjectUserName
+
+# الفئات الافتراضية عند غياب تعيين صريح:
+default:
+  category: [windows]
+  severity: 6

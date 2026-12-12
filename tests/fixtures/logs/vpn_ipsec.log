@@ -1,0 +1,4 @@
+Nov 25 21:05:00 vpn01 charon[200]: 10[IKE]: IKE_SA established between 192.168.101.10 and 192.168.101.1
+Nov 25 21:05:01 vpn01 charon[200]: 11[IKE]: IKE_SA failed, no proposal chosen
+Nov 25 21:05:02 vpn01 charon[200]: 12[CHILD]: CHILD_SA established
+Nov 25 21:05:03 vpn01 charon[200]: 13[IKE]: peer authentication failed

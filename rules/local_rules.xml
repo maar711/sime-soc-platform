@@ -1,0 +1,595 @@
+﻿<group name="local,soc_platform,">
+  <!--
+    SIME detection content — tuned for high signal, low noise.
+
+    Design rules:
+      1. A single routine event must not alert. Authentication failures,
+         firewall denies, DNS/DHCP failures, and web errors use a base rule
+         (level 3-6) plus a frequency rule (level 7+).
+      2. A rule that alerts at a high level must match a specific, actionable
+         pattern — not merely "an error happened".
+      3. Noisy built-in Wazuh groups are suppressed on the platform side
+         (SCA, syscollector, generic FIM, medium CVEs). See
+         WAZUH_ARCHIVE_SUPPRESS_GROUPS / WAZUH_ARCHIVE_SUPPRESS_RULE_IDS.
+      4. FIM rules parent off the built-in 550/553/554 rules and filter the
+         decoded "file" field; "syscheck.event" is not a rule field.
+  -->
+
+  <!-- ═══ Linux authentication and privilege escalation ═══ -->
+
+  <!-- Composite parent: authentication_failed is a built-in Wazuh group. -->
+  <rule id="100001" level="10" frequency="5" timeframe="300" ignore="600">
+    <if_matched_group>authentication_failed</if_matched_group>
+    <same_source_ip />
+    <description>SOC: repeated remote authentication failures from one source</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failure,brute_force,ssh,linux,</group>
+  </rule>
+
+  <rule id="100010" level="8">
+    <match>sudo:</match>
+    <regex type="pcre2">(?i)COMMAND=.*(rm\s+-rf|chmod\s+777|useradd|userdel|visudo|/bin/(?:ba)?sh|python[0-9.]*\s+-c|perl\s+-e|\bnc\s|\bncat\b|socat|insmod|modprobe|/etc/shadow|/etc/sudoers)</regex>
+    <description>SOC: privileged sudo command with dangerous arguments</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>privilege_escalation,sudo,linux,</group>
+  </rule>
+
+  <rule id="100013" level="8">
+    <if_group>audit</if_group>
+    <field name="audit.success">^yes$</field>
+    <field name="audit.exe" type="pcre2">(?i)/(nc|ncat|socat|wget|curl|base64|python[0-9.]*|perl|bash|sh|chmod|chown|useradd|userdel|passwd|visudo|insmod|modprobe)$</field>
+    <description>SOC: privileged execution of a high-risk binary through auditd</description>
+    <mitre>
+      <id>T1548</id>
+    </mitre>
+    <group>audit,privilege_escalation,linux,</group>
+  </rule>
+
+  <rule id="100097" level="8">
+    <match>useradd|new user:|adduser</match>
+    <description>SOC: Linux user account created</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>account_created,linux,persistence,</group>
+  </rule>
+
+  <!-- ═══ Windows Security channel ═══ -->
+
+  <!-- 60122 is the built-in Wazuh rule for Windows 4625. -->
+  <rule id="100120" level="10" frequency="5" timeframe="300" ignore="600">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>SOC: repeated Windows failed logons from one network address</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failure,brute_force,windows,</group>
+  </rule>
+
+  <rule id="100121" level="10" frequency="10" timeframe="600" ignore="900">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <description>SOC: password spray against one Windows account</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+    <group>authentication_failure,brute_force,password_spray,windows,</group>
+  </rule>
+
+  <rule id="100021" level="10">
+    <field name="win.system.eventID">^4720$</field>
+    <description>SOC: Windows local or domain account created</description>
+    <mitre>
+      <id>T1136.002</id>
+    </mitre>
+    <group>account_created,windows,persistence,</group>
+  </rule>
+
+  <!-- 4672 fires for every administrative logon session. Keep it as
+       inventory, not as an alert; the actionable signal is the account and
+       group change rules below. -->
+  <rule id="100022" level="3">
+    <field name="win.system.eventID">^4672$</field>
+    <description>SOC: Windows special privileges assigned (inventory)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>privileged_access,windows,</group>
+  </rule>
+
+  <rule id="100080" level="9">
+    <field name="win.system.eventID">^4740$</field>
+    <description>SOC: Windows account locked out</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failure,windows,</group>
+  </rule>
+
+  <rule id="100081" level="12">
+    <field name="win.system.eventID">^4728$|^4732$|^4756$</field>
+    <description>SOC: Windows account added to a privileged group</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>group_change,windows,persistence,</group>
+  </rule>
+
+  <rule id="100082" level="8">
+    <field name="win.system.eventID">^4725$|^4726$</field>
+    <description>SOC: Windows account disabled or deleted</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+    <group>account_change,windows,defense_evasion,</group>
+  </rule>
+
+  <rule id="100083" level="4">
+    <field name="win.system.eventID">^4648$</field>
+    <description>SOC: Windows explicit credential logon (inventory)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication,windows,</group>
+  </rule>
+
+  <rule id="100098" level="8">
+    <field name="win.system.eventID">^7045$</field>
+    <description>SOC: Windows service installed or changed</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+    <group>service_created,windows,persistence,</group>
+  </rule>
+
+  <rule id="100099" level="13">
+    <field name="win.system.eventID">^1102$</field>
+    <description>SOC: Windows security audit log cleared</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+    <group>log_cleared,windows,defense_evasion,</group>
+  </rule>
+
+  <rule id="100174" level="12">
+    <field name="win.system.eventID">^1100$|^1104$</field>
+    <description>SOC: Windows event logging service stopped or unavailable</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>log_cleared,windows,defense_evasion,</group>
+  </rule>
+
+  <rule id="100178" level="10">
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType">^0x17$</field>
+    <description>SOC: Kerberos service ticket requested with RC4 (possible Kerberoasting)</description>
+    <mitre>
+      <id>T1558.003</id>
+    </mitre>
+    <group>credential_access,windows,kerberos,</group>
+  </rule>
+
+  <!-- ═══ Sysmon, PowerShell, Defender, Task Scheduler ═══ -->
+
+  <rule id="100084" level="3">
+    <field name="win.system.providerName">^Microsoft-Windows-Sysmon$</field>
+    <field name="win.system.eventID">^1$</field>
+    <description>SOC: Sysmon process creation (inventory)</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>sysmon,process_creation,windows,</group>
+  </rule>
+
+  <rule id="100125" level="11">
+    <field name="win.system.providerName">^Microsoft-Windows-Sysmon$</field>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-enc(odedcommand)?\s|frombase64string|downloadstring|invoke-expression|\biex\b|net\.webclient|bitsadmin|urlcache|http://|https://|\\temp\\)</field>
+    <description>SOC: suspicious command line from a script interpreter</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>sysmon,process_creation,execution,windows,</group>
+  </rule>
+
+  <rule id="100085" level="3">
+    <field name="win.system.providerName">^Microsoft-Windows-Sysmon$</field>
+    <field name="win.system.eventID">^3$</field>
+    <description>SOC: Sysmon network connection (inventory)</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>sysmon,network_connection,windows,</group>
+  </rule>
+
+  <rule id="100086" level="11">
+    <field name="win.system.providerName">^Microsoft-Windows-Sysmon$</field>
+    <field name="win.system.eventID">^8$</field>
+    <description>SOC: Sysmon remote thread creation</description>
+    <mitre>
+      <id>T1055.012</id>
+    </mitre>
+    <group>sysmon,process_injection,windows,</group>
+  </rule>
+
+  <rule id="100087" level="11">
+    <field name="win.system.providerName">^Microsoft-Windows-Sysmon$</field>
+    <field name="win.system.eventID">^10$</field>
+    <description>SOC: Sysmon process memory access</description>
+    <mitre>
+      <id>T1055.001</id>
+    </mitre>
+    <group>sysmon,process_injection,windows,</group>
+  </rule>
+
+  <rule id="100126" level="10">
+    <field name="win.system.providerName">^Microsoft-Windows-Sysmon$</field>
+    <field name="win.system.eventID">^19$|^20$|^21$</field>
+    <description>SOC: Sysmon WMI event subscription (possible persistence)</description>
+    <mitre>
+      <id>T1047</id>
+    </mitre>
+    <group>sysmon,wmi,persistence,windows,</group>
+  </rule>
+
+  <rule id="100088" level="3">
+    <field name="win.system.providerName">^Microsoft-Windows-PowerShell$</field>
+    <field name="win.system.eventID">^4104$</field>
+    <description>SOC: PowerShell script block logged (inventory)</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>powershell,windows,</group>
+  </rule>
+
+  <rule id="100127" level="11">
+    <field name="win.system.providerName">^Microsoft-Windows-PowerShell$</field>
+    <field name="win.system.eventID">^4104$</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(-enc(odedcommand)?\s|frombase64string|downloadstring|invoke-expression|\biex\b|net\.webclient|bitstransfer|mimikatz|sekurlsa|amsiutils|set-mppreference.*disable|add-mppreference.*exclusion)</field>
+    <description>SOC: suspicious PowerShell script block</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>powershell,execution,windows,</group>
+  </rule>
+
+  <rule id="100089" level="12">
+    <field name="win.system.providerName">^Microsoft-Windows-Windows Defender$</field>
+    <field name="win.system.eventID">^1116$|^1117$</field>
+    <description>SOC: Windows Defender detected or blocked malware</description>
+    <mitre>
+      <id>T1204</id>
+    </mitre>
+    <group>malware,windows,</group>
+  </rule>
+
+  <rule id="100128" level="12">
+    <field name="win.system.providerName">^Microsoft-Windows-Windows Defender$</field>
+    <field name="win.system.eventID">^5001$|^5010$|^5012$|^5007$</field>
+    <description>SOC: Windows Defender protection or configuration changed</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,malware,windows,</group>
+  </rule>
+
+  <rule id="100100" level="6">
+    <field name="win.system.eventID">^106$</field>
+    <field name="win.system.providerName">^Microsoft-Windows-TaskScheduler$</field>
+    <description>SOC: Windows scheduled task registered (inventory)</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>scheduled_task,windows,persistence,</group>
+  </rule>
+
+  <rule id="100129" level="9">
+    <field name="win.system.providerName">^Microsoft-Windows-TaskScheduler$</field>
+    <field name="win.system.eventID">^200$|^201$</field>
+    <field name="win.eventdata.actionName" type="pcre2">(?i)(powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32|http://|https://|\\temp\\)</field>
+    <description>SOC: scheduled task launched a suspicious action</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>scheduled_task,execution,windows,</group>
+  </rule>
+
+  <!-- ═══ File integrity monitoring ═══ -->
+  <!-- Parent rules 550/553/554 are the built-in modified/deleted/added
+       rules. The decoded path field is "file"; "syscheck.event" is not a
+       rule field and silently produced dead rules in the previous set. -->
+
+  <rule id="100090" level="9">
+    <if_sid>550</if_sid>
+    <field name="file" type="pcre2">(?i)(/etc/(passwd|shadow|group|sudoers|ssh/sshd_config|cron)|/boot/|/usr/(?:s)?bin/|/bin/(?:s)?(?:sh|su|mount)|/etc/systemd/system|System32\\drivers\\etc|Startup|System32\\Tasks)</field>
+    <description>SOC: critical system file modified</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+    <group>syscheck,file_modified,critical_path,</group>
+  </rule>
+
+  <rule id="100191" level="4">
+    <if_sid>550</if_sid>
+    <description>SOC: monitored file modified (inventory)</description>
+    <mitre>
+      <id>T1565.001</id>
+    </mitre>
+    <group>syscheck,file_modified,</group>
+  </rule>
+
+  <rule id="100091" level="9">
+    <if_sid>553</if_sid>
+    <field name="file" type="pcre2">(?i)(/etc/(passwd|shadow|group|sudoers|ssh/sshd_config|cron)|/boot/|/usr/(?:s)?bin/|/bin/(?:s)?(?:sh|su|mount)|/etc/systemd/system|System32\\drivers\\etc|Startup|System32\\Tasks)</field>
+    <description>SOC: critical system file deleted</description>
+    <mitre>
+      <id>T1070.004</id>
+    </mitre>
+    <group>syscheck,file_deleted,critical_path,</group>
+  </rule>
+
+  <rule id="100192" level="4">
+    <if_sid>553</if_sid>
+    <description>SOC: monitored file deleted (inventory)</description>
+    <mitre>
+      <id>T1070.004</id>
+    </mitre>
+    <group>syscheck,file_deleted,</group>
+  </rule>
+
+  <rule id="100092" level="8">
+    <if_sid>554</if_sid>
+    <field name="file" type="pcre2">(?i)(/etc/(passwd|shadow|group|sudoers|ssh/sshd_config|cron)|/boot/|/usr/(?:s)?bin/|/bin/(?:s)?(?:sh|su|mount)|/etc/systemd/system|System32\\drivers\\etc|Startup|System32\\Tasks)</field>
+    <description>SOC: file added to a critical system path</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>syscheck,file_added,critical_path,</group>
+  </rule>
+
+  <rule id="100193" level="4">
+    <if_sid>554</if_sid>
+    <description>SOC: monitored file added (inventory)</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>syscheck,file_added,</group>
+  </rule>
+
+  <!-- ═══ Vulnerability detection ═══ -->
+
+  <rule id="100093" level="13">
+    <if_sid>23501</if_sid>
+    <field name="vulnerability.status">Active</field>
+    <field name="vulnerability.severity">^Critical$</field>
+    <description>SOC: active critical vulnerability detected on an endpoint</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>vulnerability,critical,</group>
+  </rule>
+
+  <rule id="100094" level="10">
+    <if_sid>23501</if_sid>
+    <field name="vulnerability.status">Active</field>
+    <field name="vulnerability.severity">^High$</field>
+    <description>SOC: active high-severity vulnerability detected on an endpoint</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>vulnerability,high,</group>
+  </rule>
+
+  <!-- ═══ Firewall, web, DNS, DHCP, VPN ═══ -->
+
+  <rule id="100030" level="3">
+    <match>action="deny"|%ASA-4-106023|Deny tcp|deny tcp</match>
+    <description>SOC: firewall denied traffic (aggregation base)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>firewall,network_blocked,</group>
+  </rule>
+
+  <rule id="100131" level="9" frequency="20" timeframe="300" ignore="900">
+    <if_matched_sid>100030</if_matched_sid>
+    <same_source_ip />
+    <description>SOC: sustained blocked traffic from one source</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>firewall,network_blocked,brute_force,</group>
+  </rule>
+
+  <rule id="100031" level="9">
+    <match>type="event".*status="failed"|failed to log in</match>
+    <description>SOC: firewall administrator authentication failed</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,firewall,</group>
+  </rule>
+
+  <rule id="100040" level="10">
+    <if_group>web</if_group>
+    <match type="pcre2">(?i)(union\s+(all\s+)?select|or\s+1\s*=\s*1|sleep\s*\(|benchmark\s*\(|information_schema|xp_cmdshell|load_file\s*\(|into\s+outfile|waitfor\s+delay)</match>
+    <description>SOC: SQL injection payload in a web request</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,sql_injection,</group>
+  </rule>
+
+  <rule id="100145" level="3">
+    <if_group>web</if_group>
+    <match>%27|'</match>
+    <description>SOC: quote or SQL metacharacter probe (aggregation base)</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,reconnaissance,sql_injection,</group>
+  </rule>
+
+  <rule id="100140" level="7" frequency="10" timeframe="120" ignore="300">
+    <if_matched_sid>100145</if_matched_sid>
+    <same_source_ip />
+    <description>SOC: repeated quote or SQL metacharacter probes</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,reconnaissance,sql_injection,</group>
+  </rule>
+
+  <rule id="100041" level="3">
+    <if_sid>31100,31101,31108</if_sid>
+    <match>wp-login.php|xmlrpc.php|.env|phpmyadmin</match>
+    <description>SOC: sensitive web path requested (aggregation base)</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>web,enumeration,reconnaissance,</group>
+  </rule>
+
+  <rule id="100141" level="8" frequency="5" timeframe="120" ignore="300">
+    <if_matched_sid>100041</if_matched_sid>
+    <same_source_ip />
+    <description>SOC: repeated access to sensitive web paths</description>
+    <mitre>
+      <id>T1595.002</id>
+    </mitre>
+    <group>web,enumeration,reconnaissance,</group>
+  </rule>
+
+  <rule id="100096" level="3">
+    <if_group>web</if_group>
+    <regex type="pcre2">HTTP/\S+"\s+404</regex>
+    <description>SOC: web 404 response (aggregation base)</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>web,enumeration,reconnaissance,</group>
+  </rule>
+
+  <rule id="100142" level="7" frequency="20" timeframe="120" ignore="600">
+    <if_matched_sid>100096</if_matched_sid>
+    <same_source_ip />
+    <description>SOC: web scanner generated repeated 404 responses</description>
+    <mitre>
+      <id>T1595</id>
+    </mitre>
+    <group>web,enumeration,reconnaissance,</group>
+  </rule>
+
+  <rule id="100143" level="9">
+    <if_group>web</if_group>
+    <match type="pcre2">(?i)(%3Cscript|&lt;script|javascript:|onerror\s*=|onload\s*=)</match>
+    <description>SOC: cross-site scripting payload in a web request</description>
+    <mitre>
+      <id>T1189</id>
+    </mitre>
+    <group>web,attack,xss,</group>
+  </rule>
+
+  <rule id="100144" level="10">
+    <if_group>web</if_group>
+    <match type="pcre2">(?i)(\.\./|%2e%2e%2f|%2e%2e/|\.\.\\|%5c\.\.%5c)</match>
+    <description>SOC: web path traversal attempt</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,path_traversal,</group>
+  </rule>
+
+  <rule id="100060" level="3">
+    <match>"level":"error"|level=error|"severity":"error"</match>
+    <description>SOC: application emitted an error event (aggregation base)</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+    <group>application,error,</group>
+  </rule>
+
+  <rule id="100160" level="9">
+    <match>"level":"critical"|level=critical|"severity":"critical"</match>
+    <description>SOC: application emitted a critical event</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+    <group>application,critical,</group>
+  </rule>
+
+  <rule id="100161" level="8" frequency="20" timeframe="300" ignore="600">
+    <if_matched_sid>100060</if_matched_sid>
+    <same_location />
+    <description>SOC: sustained application error stream</description>
+    <mitre>
+      <id>T1489</id>
+    </mitre>
+    <group>application,error,</group>
+  </rule>
+
+  <rule id="100070" level="3">
+    <match>DNS|Domain Name System|SERVFAIL|NXDOMAIN|resolution failed</match>
+    <description>SOC: DNS resolution failure (aggregation base)</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>dns,network,</group>
+  </rule>
+
+  <rule id="100170" level="8" frequency="20" timeframe="120" ignore="300">
+    <if_matched_sid>100070</if_matched_sid>
+    <same_location />
+    <description>SOC: sustained DNS resolution failures</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>dns,network,</group>
+  </rule>
+
+  <rule id="100071" level="3">
+    <match>DHCP|dhcpd|DECLINE|NAK|unauthorized</match>
+    <description>SOC: DHCP assignment or authorization failure (aggregation base)</description>
+    <mitre>
+      <id>T1040</id>
+    </mitre>
+    <group>dhcp,network,</group>
+  </rule>
+
+  <rule id="100171" level="9" frequency="5" timeframe="300" ignore="600">
+    <if_matched_sid>100071</if_matched_sid>
+    <same_location />
+    <description>SOC: repeated DHCP assignment failures</description>
+    <mitre>
+      <id>T1040</id>
+    </mitre>
+    <group>dhcp,network,</group>
+  </rule>
+
+  <rule id="100072" level="3">
+    <match>VPN|RAS|IKE|IPsec|OpenVPN|WireGuard</match>
+    <match>failed|rejected|denied|disconnected</match>
+    <description>SOC: VPN authentication or session failure (aggregation base)</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>vpn,authentication,network,</group>
+  </rule>
+
+  <rule id="100172" level="9" frequency="5" timeframe="300" ignore="600">
+    <if_matched_sid>100072</if_matched_sid>
+    <same_source_ip />
+    <description>SOC: repeated VPN authentication failures from one source</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+    <group>vpn,authentication,brute_force,network,</group>
+  </rule>
+</group>

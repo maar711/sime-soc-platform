@@ -1,0 +1,6 @@
+2026-03-22 09:14:03 UTC [12345] LOG:  AUDIT: OBJECT,1,1,READ,SELECT,,,SELECT * FROM users,L:<none>,R:<none>
+2026-03-22 09:14:05 UTC [12346] FATAL:  password authentication failed for user "postgres"
+2026-03-22 09:14:06 UTC [12346] DETAIL:  Connection matched pg_hba.conf line 95: "host all all 10.10.0.0/16 md5" as attempted from 203.0.113.44
+2026-03-22 09:15:02 UTC [12347] LOG:  connection authorized: user=a.ali database=appdb SSL enabled (protocol=TLSv1.3)
+2026-03-22 09:16:00 UTC [12348] LOG:  AUDIT: STATEMENT,1,1,WRITE,INSERT,,,INSERT INTO users (name,password) VALUES ('x','hash123'),L:<none>,R:<none>
+2026-03-22 09:18:30 UTC [12349] LOG:  duration: 48.113 ms  statement: SELECT * FROM events WHERE ts > now() - interval '1 hour'

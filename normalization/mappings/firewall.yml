@@ -1,0 +1,100 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات جدار الحماية (FortiGate / pfSense / Cisco ASA) → ECS
+# ─────────────────────────────────────────────────────────────────────────
+# ثلاث صور لثلاثة مورّدين — الناتج موحّد مهما كان مورّد السطر.
+# ─────────────────────────────────────────────────────────────────────────
+
+patterns:
+  # ─── FortiGate — صيغة كي-قيمة ────────────────────────────────────────
+  - name: fortigate_traffic_deny
+    regex: 'devname="(\S+)".*logid="([^"]+)".*type="traffic".*action="(deny|accept)".*srcip=(\S+).*srcport=(\d+).*dstip=(\S+).*dstport=(\d+).*dstintf="(\S+)".*proto=(\d+).*policyid=(\d+)'
+    event:
+      category: [network]
+      type: [connection, allowed]
+      action: firewall_rule
+      outcome: failure   # deny يُكتب failure
+      severity: 7
+    captures:
+      host.name: 1
+      rule.id: 10
+      rule.name: 2
+      source.ip: 4
+      source.port: 5
+      destination.ip: 6
+      destination.port: 7
+      labels.network_interface: 8
+      network.transport: proto_guess
+
+  - name: fortigate_admin_login
+    regex: 'devname="(\S+)".*type="event".*subtype="system".*user="(\S+)".*action="login".*status="(success|failed)".*srcip=(\S+)'
+    event:
+      category: [authentication]
+      type: [start, allowed]
+      action: admin_login
+      outcome: success
+      severity: 7
+    captures:
+      host.name: 1
+      user.name: 2
+      source.ip: 4
+      event.message: login_status
+
+  # ─── Cisco ASA — صيغة %ASA ────────────────────────────────────────────
+  - name: cisco_asa_built_conn
+    regex: '%ASA-(\d+)-(\d+): (Built inbound TCP connection \S+) for outside:(\S+)/(\d+) to inside:(\S+)/(\d+)'
+    event:
+      category: [network]
+      type: [connection, allowed]
+      action: connection_built
+      outcome: success
+      severity: 4
+    captures:
+      source.ip: 4
+      source.port: 5
+      destination.ip: 6
+      destination.port: 7
+
+  - name: cisco_asa_deny
+    regex: '%ASA-(\d+)-(\d+): (Deny tcp src .*?) dst .*?(\S+)/(\d+) .*access-group "(\S+)"'
+    event:
+      category: [network]
+      type: [connection, denied]
+      action: firewall_deny
+      outcome: failure
+      severity: 8
+    captures:
+      destination.ip: 4
+      destination.port: 5
+
+  # ─── pfSense — صيغة filterlog ──────────────────────────────────────────
+  - name: pfsense_block
+    regex: 'filterlog\[\d+\]: \d+,,,(\d+),(match|block),(pass|block),(in|out),\d+,(\d+),,,\d+,(\d+),(\d+),(\S+),(opt),(\d+),(\S+),(\S+),(\d+),(\d+),(\d+)'
+    event:
+      category: [network]
+      type: [connection, denied]
+      action: firewall_deny
+      outcome: failure
+      severity: 8
+    captures:
+      source.ip: 12
+      destination.ip: 13
+      source.port: 14
+      destination.port: 15
+
+  - name: pfsense_ssh_failed
+    regex: 'sshd\[\d+\]: Failed password for (invalid user )?(\S+) from (\S+) port (\d+)'
+    event:
+      category: [authentication]
+      type: [start, denied]
+      action: authentication_failure
+      outcome: failure
+      severity: 8
+    captures:
+      user.name: 2
+      source.ip: 3
+      source.port: 4
+
+# الفئات الافتراضية:
+default:
+  category: [firewall]
+  severity: 7

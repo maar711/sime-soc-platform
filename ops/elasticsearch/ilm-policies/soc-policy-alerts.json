@@ -1,0 +1,38 @@
+{
+  "policy": {
+    "_meta": {
+      "description": "سياسة ILM لفهرس التنبيهات soc-alerts-*. احتفاظ أطول — التنبيهات سجل تدقيقي. hot 30يوم→warm 90يوم→cold سنتان→حذف بعد سنتين."
+    },
+    "phases": {
+      "hot": {
+        "min_age": "0ms",
+        "actions": {
+          "rollover": {
+            "max_age": "30d",
+            "max_size": "50gb"
+          },
+          "set_priority": { "priority": 100 }
+        }
+      },
+      "warm": {
+        "min_age": "30d",
+        "actions": {
+          "allocate": { "number_of_replicas": 0 },
+          "set_priority": { "priority": 50 }
+        }
+      },
+      "cold": {
+        "min_age": "90d",
+        "actions": {
+          "set_priority": { "priority": 10 }
+        }
+      },
+      "delete": {
+        "min_age": "730d",
+        "actions": {
+          "delete": {}
+        }
+      }
+    }
+  }
+}

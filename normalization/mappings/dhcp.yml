@@ -1,0 +1,111 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات خدمة DHCP → ECS — عائلة مصدر مستقلة ضمن المصادر الثمانية
+# ─────────────────────────────────────────────────────────────────────────
+# يغطّي: ISC dhcpd، Kea، dnsmasq، Windows DHCP Server، OPNsense DHCP،
+# وأي سجل يحمل بصمة منح/رفض إيجار DHCP.
+# ─────────────────────────────────────────────────────────────────────────
+
+patterns:
+  # ISC dhcpd: DHCPACK on 192.168.1.50 to 00:11:22:33:44:55 via eth0
+  - name: isc_dhcp_ack
+    regex: '(?i)DHCPACK\s+on\s+(\d{1,3}(?:\.\d{1,3}){3})\s+to\s+([0-9a-fA-F:-]{17})(?:\s+via\s+(\S+))?'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dhcp_lease
+      outcome: success
+      severity: 4
+    captures:
+      destination.ip: 1
+      labels.device_mac: 2
+      labels.network_interface: 3
+
+  # ISC dhcpd: DHCPNAK on 192.168.1.50 to 00:11:22:33:44:55 via eth0
+  - name: isc_dhcp_nak
+    regex: '(?i)DHCPNAK\s+on\s+(\d{1,3}(?:\.\d{1,3}){3})\s+to\s+([0-9a-fA-F:-]{17})'
+    event:
+      category: [network]
+      type: [protocol, denied]
+      action: dhcp_assignment_failed
+      outcome: failure
+      severity: 7
+    captures:
+      destination.ip: 1
+      labels.device_mac: 2
+
+  # ISC dhcpd: DHCPDISCOVER from 00:11:22:33:44:55 via eth0
+  - name: isc_dhcp_discover
+    regex: '(?i)DHCPDISCOVER\s+from\s+([0-9a-fA-F:-]{17})(?:\s+via\s+(\S+))?'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dhcp_discover
+      outcome: success
+      severity: 3
+    captures:
+      labels.device_mac: 1
+      labels.network_interface: 2
+
+  # Kea: DHCP4_LEASE_ALLOC ... address 192.168.1.50 ... hwaddr 00:11:22:33:44:55
+  - name: kea_lease_alloc
+    regex: '(?i)DHCP4?_LEASE_ALLOC.*?address[=:\s]+(\d{1,3}(?:\.\d{1,3}){3}).*?hwaddr[=:\s]+([0-9a-fA-F:-]{17})'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dhcp_lease
+      outcome: success
+      severity: 4
+    captures:
+      destination.ip: 1
+      labels.device_mac: 2
+
+  # Windows DHCP Server / generic: ... ACK ... 192.168.1.50 ... MAC 00-11-22-33-44-55
+  - name: windows_dhcp_lease
+    regex: '(?i)(?:DHCP|dhcpd).*?(?:ACK|lease|assigned|allocated).*?(\d{1,3}(?:\.\d{1,3}){3}).*?(?:MAC|mac|chaddr)[=:\s]+([0-9a-fA-F:-]{17})'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dhcp_lease
+      outcome: success
+      severity: 4
+    captures:
+      destination.ip: 1
+      labels.device_mac: 2
+
+  # dnsmasq: DHCPACK(eth0) 192.168.1.50 00:11:22:33:44:55 hostname
+  - name: dnsmasq_dhcp_ack
+    regex: '(?i)DHCPACK(?:\((\S*)\))?\s+(\d{1,3}(?:\.\d{1,3}){3})\s+([0-9a-fA-F:-]{17})'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dhcp_lease
+      outcome: success
+      severity: 4
+    captures:
+      labels.network_interface: 1
+      destination.ip: 2
+      labels.device_mac: 3
+
+  # DECLINE / denial / unauthorized
+  - name: dhcp_decline_or_denial
+    regex: '(?i)(?:DHCP|dhcpd|DHCP4?).*(?:DECLINE|NAK|denied|unauthorized|lease\s+declined|no\s+free\s+leases)'
+    event:
+      category: [network]
+      type: [protocol, denied]
+      action: dhcp_assignment_failed
+      outcome: failure
+      severity: 7
+
+  # Generic DHCP activity without a parseable lease
+  - name: dhcp_generic
+    regex: '(?i)\b(?:DHCP|DHCP4|DHCP6|dhcpd|dhcrelay|kea-dhcp)'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dhcp_activity
+      outcome: unknown
+      severity: 4
+
+default:
+  category: [network]
+  severity: 4

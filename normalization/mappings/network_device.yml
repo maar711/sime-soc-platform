@@ -1,0 +1,165 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات أجهزة الشبكة (Router / Switch) → ECS — المرحلة 3 / المهمة 32
+# ─────────────────────────────────────────────────────────────────────────
+# الأجهزة تُرسل syslog عام — نأخذ ما نستطيع ونحفظ الباقي في message.
+# ─────────────────────────────────────────────────────────────────────────
+patterns:
+  # Ubuntu/Linux SSH messages received over Syslog
+  - name: linux_ssh_failed
+    regex: 'sshd\[\d+\]: Failed password for (invalid user )?(\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2'
+    event:
+      category: [authentication]
+      type: [start, denied]
+      action: authentication_failure
+      outcome: failure
+      severity: 8
+    captures:
+      user.name: 2
+      source.ip: 3
+      source.port: 4
+
+  - name: linux_ssh_accepted
+    regex: 'sshd\[\d+\]: Accepted password for (\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2'
+    event:
+      category: [authentication]
+      type: [start, allowed]
+      action: logon_success
+      outcome: success
+      severity: 4
+    captures:
+      user.name: 1
+      source.ip: 2
+      source.port: 3
+
+  # OPNsense and generic firewall syslog
+  - name: opnsense_firewall_deny
+    regex: '(?i)(firewall|filter).* (deny|block|reject).*src=([0-9a-fA-F:.]+).*dst=([0-9a-fA-F:.]+).*dstport=(\d+)'
+    event:
+      category: [network]
+      type: [connection, denied]
+      action: firewall_deny
+      outcome: failure
+      severity: 8
+    captures:
+      source.ip: 3
+      destination.ip: 4
+      destination.port: 5
+
+  # DNS — Windows DNS Server وBind/Unbound/Synthetic DNS events
+  - name: dns_query
+    regex: '(?i)(DNS|Domain Name System).*(query|lookup|request).*(?:name=|qname=|domain=)(\S+)'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dns_query
+      outcome: success
+      severity: 3
+    captures:
+      labels.dns_query: 1
+
+  - name: dns_query_failed
+    regex: '(?i)(DNS|Domain Name System).*(SERVFAIL|NXDOMAIN|timeout|failure)'
+    event:
+      category: [network]
+      type: [protocol, denied]
+      action: dns_resolution_failed
+      outcome: failure
+      severity: 6
+
+  # DHCP — Windows DHCP Server, ISC DHCP, Kea
+  - name: dhcp_lease
+    regex: '(?i)(DHCP|dhcpd).*(ACK|lease|assigned|allocated).*(\d{1,3}(?:\.\d{1,3}){3}).*(?:MAC|mac|chaddr)[=: ]*([0-9A-Fa-f:-]{17})'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dhcp_lease
+      outcome: success
+      severity: 4
+    captures:
+      destination.ip: 2
+      labels.device_mac: 3
+
+  - name: dhcp_decline_or_denial
+    regex: '(?i)(DHCP|dhcpd).*(DECLINE|NAK|denied|unauthorized)'
+    event:
+      category: [network]
+      type: [protocol, denied]
+      action: dhcp_assignment_failed
+      outcome: failure
+      severity: 7
+
+  # VPN — IKE/IPsec/OpenVPN/WireGuard/Windows RAS
+  - name: vpn_connected
+    regex: '(?i)(VPN|RAS|IKE|IPsec|OpenVPN|WireGuard).*(connected|established|authenticated)'
+    event:
+      category: [authentication, network]
+      type: [start, allowed]
+      action: vpn_session_started
+      outcome: success
+      severity: 5
+
+  - name: vpn_failed
+    regex: '(?i)(VPN|RAS|IKE|IPsec|OpenVPN|WireGuard).*(failed|rejected|denied|disconnected)'
+    event:
+      category: [authentication, network]
+      type: [start, denied]
+      action: vpn_session_failed
+      outcome: failure
+      severity: 8
+
+  # Cisco IOS: تغيّر إعداد — حفظ/كتابة
+  - name: cisco_config_change
+    regex: '(.*):%SYS-5-CONFIG_I: Configured from console by (\S+)'
+    event:
+      category: [configuration]
+      type: [change]
+      action: device_config_changed
+      outcome: success
+      severity: 7
+    captures:
+      host.name: 1
+      user.name: 2
+
+  # Cisco IOS: خطأ واجهة — رابط عُلِّق/ارتفع
+  - name: cisco_link_state
+    regex: '(.*):%LINK-3-UPDOWN: Interface (\S+), changed state to (up|down)'
+    event:
+      category: [network]
+      type: [info]
+      action: interface_state
+      outcome: success
+      severity: 4
+    captures:
+      host.name: 1
+      network.interface: 2
+
+  # Cisco IOS: تسجيل دخول إداري جديد
+  - name: cisco_admin_login
+    regex: '(.*):%SEC_LOGIN-5-LOGIN_SUCCESS: Login Success.*source: (\S+)'
+    event:
+      category: [authentication]
+      type: [start, allowed]
+      action: admin_login
+      outcome: success
+      severity: 6
+    captures:
+      host.name: 1
+      source.ip: 2
+
+  # Cisco IOS: جلسة AAA معتمدة
+  - name: cisco_aaa_login
+    regex: '(.*):%AAA-5-AAA_AUTH_OK: User (\S+) (?:from|at) (\S+)'
+    event:
+      category: [authentication]
+      type: [start, allowed]
+      action: authentication_success
+      outcome: success
+      severity: 6
+    captures:
+      host.name: 1
+      user.name: 2
+      source.ip: 3
+
+default:
+  category: [network_device]
+  severity: 5

@@ -1,0 +1,97 @@
+# ═══════════════════════════════════════════════════════════════════
+# SOC Platform — قواعد التجاهل
+# ═══════════════════════════════════════════════════════════════════
+
+# ─── الأسرار — لا تُودَع أبداً ──────────────────────────────────────
+.env
+.env.*
+!.env.example
+docker/wazuh/certs/
+docker/wazuh/generated/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ─── Python ─────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+.tox/
+
+# ─── Node / Frontend ────────────────────────────────────────────────
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# ─── سجلات وبُنى مؤقتة ──────────────────────────────────────────────
+*.log
+logs/
+tmp/
+temp/
+
+# ⚠️ استثناء جوهري: عيّنات السجل المرجعية في tests/fixtures/logs/
+#    هي أساس استراتيجية الاختبار كلها — تُودَع في Git إلزامياً.
+#    بدون هذا السطر تُتجاهل *.log بصمت ويفقد المستودع مرجعه.
+#    السطر الأول يُلغي تجاهل المجلد نفسه؛ لأن Git لا ينزل إلى مجلد مُتجاهَل
+#    حتى لو أعادت القواعد التالية تضمين محتوياته.
+!tests/fixtures/logs/
+!tests/fixtures/logs/**
+!tests/fixtures/logs/**/*.log
+
+# ─── محرّرات وأنظمة ─────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── بيانات تشغيلية (لا تُودَع — تُولَّد محلياً) ─────────────────────
+data/
+collectors/syslog-ng/var/
+*.pid
+
+# Wazuh CDB lists are compiled at startup from the tracked source files
+rules/lists/*.cdb
+rules/lists/*.tmp
+
+# Wazuh manager generates merged.mg inside each shared agent group
+collectors/wazuh-agent/agent-groups/*/merged.mg
+collectors/wazuh-agent/agent-groups/*/*.tmp
+
+# Local secrets
+CREDENTIALS.md
+backend/.env
+
+# ─── مخرجات تشغيلية تحتوي بيانات/نسخاً كاملة ───────────────────────
+backups/
+*.tsbuildinfo
+backend/pg_*.txt
+backend/router_attrs.txt
+
+# ─── ملفات التقرير الأكاديمي — تحتوي معرّفات طلابية ────────────────
+# تبقى محلياً ولا تُنشر في المستودع العام.
+التوثيق*.docx
+التوثيق*.pdf
+SOC_Project_Idea.html

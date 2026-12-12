@@ -1,0 +1,45 @@
+{
+  "registry_version": "1.0",
+  "contracts": [
+    {
+      "name": "raw-log",
+      "version": "1.0",
+      "schema": "raw-log.v1.schema.json",
+      "status": "active",
+      "owner": "project_1",
+      "consumers": [],
+      "compatibility": "backward",
+      "description": "السجل الخام قبل الفك والترميز — عقد داخلي لطبقة الاستقبال."
+    },
+    {
+      "name": "normalized-event",
+      "version": "1.0",
+      "schema": "normalized-event.v1.schema.json",
+      "status": "active",
+      "owner": "project_1",
+      "consumers": ["project_2", "project_3"],
+      "compatibility": "backward",
+      "description": "الحدث الموحّد ECS + soc.* — عقد الإخراج الأساسي للمشروع 1."
+    },
+    {
+      "name": "handoff-event",
+      "version": "1.0",
+      "schema": "handoff-event.v1.schema.json",
+      "status": "active",
+      "owner": "project_1",
+      "consumers": ["project_2", "project_3"],
+      "compatibility": "backward",
+      "description": "مغلّف التسليم NDJSON/Webhook — أقل حقول مطلوبة للمستهلكين."
+    },
+    {
+      "name": "alert",
+      "version": "1.0",
+      "schema": "alert.v1.schema.json",
+      "status": "active",
+      "owner": "project_1",
+      "consumers": ["project_2", "project_3"],
+      "compatibility": "backward",
+      "description": "التنبيه الأولي وقراره (إقرار/إغلاق/إسناد) — عقد تدفق التنبيهات."
+    }
+  ]
+}

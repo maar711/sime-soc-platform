@@ -1,0 +1,258 @@
+/**
+ * مكوّن الحدث الموحّد — حقول soc-events-* (ECS + soc.*).
+ * dynamic: strict حتى يظهر أي حقل غير متوقّع كخطأٍ ظاهر لا كفهرسٍ مُلوَّث.
+ * المطابق لهذا المكوّن هو schemas/normalized-event.v1.schema.json.
+ */
+{
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-events",
+      "index.number_of_shards": 1,
+      "index.number_of_replicas": 0,
+      "index.refresh_interval": "5s"
+    },
+    "mappings": {
+      "dynamic": "strict",
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "event_id": { "type": "keyword" },
+        "event_version": { "type": "keyword" },
+        "ingest_timestamp": { "type": "date" },
+        "processed_at": { "type": "date" },
+
+        "event": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "keyword" },
+            "code": { "type": "keyword" },
+            "kind": { "type": "keyword" },
+            "category": { "type": "keyword" },
+            "type": { "type": "keyword" },
+            "action": { "type": "keyword" },
+            "outcome": { "type": "keyword" },
+            "reason": { "type": "keyword", "ignore_above": 2048 },
+            "message": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 4096 } } },
+            "severity": { "type": "byte" },
+            "severity_label": { "type": "keyword" },
+            "risk_score": { "type": "byte" },
+            "created": { "type": "date" },
+            "original": { "type": "text", "index": false }
+          }
+        },
+
+        "message": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 8191 } } },
+        "raw_ref": { "type": "keyword" },
+
+        "source": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "keyword" },
+            "ip": { "type": "ip" },
+            "port": { "type": "integer" },
+            "mac": { "type": "keyword" },
+            "domain": { "type": "keyword" },
+            "geo": {
+              "type": "object",
+              "properties": {
+                "country_iso": { "type": "keyword" },
+                "city": { "type": "keyword" },
+                "asn": { "type": "long" }
+              }
+            }
+          }
+        },
+
+        "destination": {
+          "type": "object",
+          "properties": {
+            "ip": { "type": "ip" },
+            "port": { "type": "integer" },
+            "mac": { "type": "keyword" },
+            "domain": { "type": "keyword" }
+          }
+        },
+
+        "network": {
+          "type": "object",
+          "properties": {
+            "transport": { "type": "keyword" },
+            "protocol": { "type": "keyword" },
+            "direction": { "type": "keyword" },
+            "bytes": { "type": "long" },
+            "packets": { "type": "long" }
+          }
+        },
+
+        "dns": {
+          "type": "object",
+          "properties": {
+            "question": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "keyword", "ignore_above": 1024 },
+                "type": { "type": "keyword" },
+                "class": { "type": "keyword" }
+              }
+            },
+            "response_code": { "type": "keyword" },
+            "answers": { "type": "keyword", "ignore_above": 2048 }
+          }
+        },
+
+        "host": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "keyword" },
+            "hostname": { "type": "keyword" },
+            "ip": { "type": "ip" },
+            "mac": { "type": "keyword" },
+            "os": {
+              "type": "object",
+              "properties": {
+                "family": { "type": "keyword" },
+                "version": { "type": "keyword" },
+                "platform": { "type": "keyword" }
+              }
+            }
+          }
+        },
+
+        "user": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "keyword" },
+            "id": { "type": "keyword" },
+            "domain": { "type": "keyword" },
+            "email": { "type": "keyword" }
+          }
+        },
+
+        "process": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "keyword" },
+            "pid": { "type": "long" },
+            "ppid": { "type": "long" },
+            "executable": { "type": "keyword", "ignore_above": 1024 },
+            "command_line": { "type": "keyword", "ignore_above": 4096 },
+            "hash": {
+              "type": "object",
+              "properties": {
+                "sha256": { "type": "keyword" }
+              }
+            }
+          }
+        },
+
+        "file": {
+          "type": "object",
+          "properties": {
+            "path": { "type": "keyword", "ignore_above": 4096 },
+            "name": { "type": "keyword" },
+            "size": { "type": "long" }
+          }
+        },
+
+        "log": {
+          "type": "object",
+          "properties": {
+            "level": { "type": "keyword" },
+            "logger": { "type": "keyword" },
+            "file": {
+              "type": "object",
+              "properties": {
+                "path": { "type": "keyword", "ignore_above": 4096 }
+              }
+            },
+            "origin": { "type": "keyword" }
+          }
+        },
+
+        "rule": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "keyword" },
+            "name": { "type": "keyword" },
+            "level": { "type": "byte" },
+            "groups": { "type": "keyword" },
+            "source_engine": { "type": "keyword" },
+            "mitre": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "keyword" },
+                "tactic": { "type": "keyword" },
+                "technique": { "type": "keyword" }
+              }
+            },
+            "compliance": { "type": "keyword" }
+          }
+        },
+
+        "collector": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "keyword" },
+            "type": { "type": "keyword" },
+            "version": { "type": "keyword" },
+            "source_type": { "type": "keyword" }
+          }
+        },
+
+        "soc": {
+          "type": "object",
+          "properties": {
+            "asset_id": { "type": "keyword" },
+            "asset_name": { "type": "keyword" },
+            "asset_fqdn": { "type": "keyword" },
+            "asset_type": { "type": "keyword" },
+            "asset_criticality": { "type": "byte" },
+            "asset_environment": { "type": "keyword" },
+            "asset_owner": { "type": "keyword" },
+            "asset_location": {
+              "type": "object",
+              "properties": {
+                "site": { "type": "keyword" },
+                "rack": { "type": "keyword" },
+                "room": { "type": "keyword" }
+              }
+            },
+            "source_category": { "type": "keyword" },
+            "detected_source_type": { "type": "keyword" },
+            "dedup_key": { "type": "keyword", "ignore_above": 2048 }
+          }
+        },
+
+        "pipeline": {
+          "type": "object",
+          "properties": {
+            "parse_ok": { "type": "boolean" },
+            "normalization_ok": { "type": "boolean" },
+            "validation_status": { "type": "keyword" },
+            "dropped_fields": { "type": "keyword" },
+            "enrichments": { "type": "keyword" },
+            "quality_score": { "type": "byte" },
+            "stages": {
+              "type": "keyword",
+              "fields": { "keyword": { "type": "keyword", "ignore_above": 1024 } }
+            }
+          }
+        },
+
+        "organization": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "keyword" },
+            "name": { "type": "keyword" }
+          }
+        },
+
+        "tags": { "type": "keyword" },
+        "labels": { "type": "object", "dynamic": "true" }
+      }
+    }
+  },
+  "_meta": {
+    "description": "الحدث الموحّد — ECS + soc.*. عقد طبقة التوحيد، dynamic:strict.",
+    "version": 1
+  }
+}

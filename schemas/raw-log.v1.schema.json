@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sime.local/schemas/raw-log.v1.schema.json",
+  "title": "Raw Log v1.0",
+  "description": "السجل الخام كما وصل — يُحفظ حرفياً (Byte-for-byte) مع غلاف يصف سياق جمعه. العقد الذي يربط طبقة الجمع بطبقة التوحيد.",
+  "type": "object",
+  "required": [
+    "raw_id", "collector_id", "source_type", "collected_at", "received_at",
+    "original", "original_format", "sha256"
+  ],
+  "properties": {
+    "raw_id": {
+      "type": "string",
+      "description": "معرّف فريد للسجل الخام (ULID)."
+    },
+    "collector_id": {
+      "type": "string",
+      "description": "معرّف المُجمِّع الذي التقط السجل — syslog-ng، filebeat، wazuh-agent-014."
+    },
+    "collector_type": {
+      "type": "string",
+      "enum": ["wazuh_agent", "syslog_ng", "filebeat", "winlogbeat", "api_push", "manual"],
+      "description": "نوع المُجمِّع الذي التقط السجل."
+    },
+    "source_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "معرّف مصدر السجل المسجّل في المنصة، إن وُجد."
+    },
+    "source_type": {
+      "type": "string",
+      "enum": ["windows", "linux", "network_device", "firewall", "web_server", "application", "dns", "dhcp", "vpn"],
+      "description": "عائلة المصدر — إحدى العائلات الثماني المطلوبة."
+    },
+    "source_name": {
+      "type": ["string", "null"],
+      "description": "اسم المصدر المحدد — مثل FortiGate-100F، srv-db-01."
+    },
+    "source_ip": {
+      "type": ["string", "null"],
+      "description": "عنوان IP للمصدر."
+    },
+    "source_hostname": {
+      "type": ["string", "null"],
+      "description": "اسم مضيف المصدر — من syslog / hostname."
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "وقت الجمع (UTC) — يضيفه المُجمِّع."
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "وقت الاستقبال في المنصة (UTC). الفرق مع collected_at = تأخير الوصول."
+    },
+    "original": {
+      "type": "string",
+      "description": "السطر الأصلي حرفياً — لم يُعدَّل."
+    },
+    "original_format": {
+      "type": "string",
+      "enum": ["syslog_rfc3164", "syslog_rfc5424", "json", "cef", "leef", "csv", "windows_evtx", "plain"],
+      "description": "صيغة السجل كما وصلت — تحدّد المُفكِّك."
+    },
+    "encoding": {
+      "type": "string",
+      "default": "utf-8",
+      "description": "ترميز السجل."
+    },
+    "byte_size": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "حجم السجل بالبايت."
+    },
+    "file": {
+      "type": ["object", "null"],
+      "description": "موقع السجل في ملف — مساره وإزاحته.",
+      "properties": {
+        "path": { "type": "string" },
+        "offset": { "type": "integer" }
+      }
+    },
+    "host": {
+      "type": ["object", "null"],
+      "description": "معلومات المضيف المستقبِل/المصدر.",
+      "properties": {
+        "hostname": { "type": "string" },
+        "ip": { "type": ["string", "null"] }
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "description": "بصمة SHA-256 للسجل الأصلي — أساس سلسلة السلامة."
+    },
+    "prev_hash": {
+      "type": ["string", "null"],
+      "description": "بصمة السجل السابق من نفس المصدر — سلسلة السلامة (Hash Chain)."
+    },
+    "chain_position": {
+      "type": ["integer", "null"],
+      "description": "ترتيب السجل في السلسلة."
+    },
+    "parsed": {
+      "type": "boolean",
+      "default": false,
+      "description": "هل فُكّ تركيب السجل (تحقّق المُفكِّك)؟"
+    },
+    "processing": {
+      "type": "object",
+      "description": "حالة المعالجة الداخلية — لا تغيّر السجل الأصلي أو بصمته.",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processed", "quarantined"]
+        },
+        "processed_at": { "type": "string", "format": "date-time" },
+        "event_id": { "type": "string" }
+      }
+    },
+    "extra": {
+      "type": ["object", "null"],
+      "description": "حقول إضافية من المُجمِّع — تُحفظ دون أن تُغيَّر."
+    }
+  },
+  "additionalProperties": true
+}

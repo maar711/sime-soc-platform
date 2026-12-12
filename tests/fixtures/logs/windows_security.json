@@ -1,0 +1,50 @@
+[
+  {
+    "EventID": 4625,
+    "Timestamp": "2026-03-22T09:14:03.182Z",
+    "Computer": "srv-win-01",
+    "Channel": "Security",
+    "User": "SYSTEM",
+    "Source_IP": "203.0.113.44",
+    "Target_User": "CORP\\administrator",
+    "LogonType": 3,
+    "Status": "0xC000006A",
+    "Message": "An account failed to log on. Subject: Security ID: S-1-5-18, Account Name: srv-win-01$, Account Domain: CORP. Failure Information: Status: 0xC000006A, Sub Status: 0xC0000064 (user name does not exist or bad user name). Process Information: Caller Process ID: 0x1f4, Caller Process Name: C:\\Windows\\System32\\svchost.exe. Network Information: Workstation Name: WS-ATTACK, Source Network Address: 203.0.113.44, Source Port: 51234. Logon Type: 3. Logon Process: NtLmSsp, Authentication Package: NTLM."
+  },
+  {
+    "EventID": 4624,
+    "Timestamp": "2026-03-22T09:15:02.417Z",
+    "Computer": "srv-win-01",
+    "Channel": "Security",
+    "User": "SYSTEM",
+    "Source_IP": "10.10.0.7",
+    "Target_User": "CORP\\a.ali",
+    "LogonType": 3,
+    "Status": "0x0",
+    "Message": "An account was successfully logged on. Subject: Security ID: S-1-5-18, Account Name: srv-win-01$, Account Domain: CORP. Logon Information: Logon Type: 3, Restricted Admin Mode: -. New Logon: Security ID: S-1-5-21-3708247782-2840887881-3340007485-1123, Account Name: a.ali, Account Domain: CORP. Network Information: Workstation Name: WS-ALI, Source Network Address: 10.10.0.7, Source Port: 55432. Authentication Information: Logon Process: Kerberos, Authentication Package: Kerberos. Impersonation Level: Impersonation."
+  },
+  {
+    "EventID": 4720,
+    "Timestamp": "2026-03-22T09:20:11.003Z",
+    "Computer": "srv-win-01",
+    "Channel": "Security",
+    "User": "CORP\\a.ali",
+    "Source_IP": "10.10.0.7",
+    "Target_User": "CORP\\backup",
+    "LogonType": 2,
+    "Status": "0x0",
+    "Message": "A user account was created. Subject: Security ID: S-1-5-21-3708247782-2840887881-3340007485-1123, Account Name: a.ali, Account Domain: CORP, Logon ID: 0x2A1B3C. New Account: Security ID: S-1-5-21-3708247782-2840887881-3340007485-1152, Account Name: backup, Account Domain: CORP. Attributes: SAM Account Name: backup, Display Name: Backup Service Account, User Principal Name: backup@corp.local, Home Directory: (null), Home Drive: (null), User Account Control: 0x21000."
+  },
+  {
+    "EventID": 4672,
+    "Timestamp": "2026-03-22T09:15:02.418Z",
+    "Computer": "srv-win-01",
+    "Channel": "Security",
+    "User": "CORP\\a.ali",
+    "Source_IP": "10.10.0.7",
+    "Target_User": "CORP\\a.ali",
+    "LogonType": 3,
+    "Status": "0x0",
+    "Message": "Special privileges assigned to new logon. Subject: Security ID: S-1-5-21-3708247782-2840887881-3340007485-1123, Account Name: a.ali, Account Domain: CORP, Logon ID: 0x2A1B3C. Privileges: SeSecurityPrivilege, SeBackupPrivilege, SeRestorePrivilege, SeTakeOwnershipPrivilege, SeDebugPrivilege, SeSystemEnvironmentPrivilege."
+  }
+]

@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sime.local/schemas/normalized-event.v1.schema.json",
+  "title": "Normalized Event v1.0",
+  "description": "الحدث الموحّد — متوافق مع ECS (Elastic Common Schema) مع جذر soc.* الخاص بالمشروع. عقد طبقة التوحيد وكل ما بعدها.",
+  "type": "object",
+  "required": [
+    "event_id", "event_version", "@timestamp", "event", "message", "collector", "pipeline"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "معرّف UUID ثابت مشتق من raw_id — مفتاح إزالة التكرار في خط المعالجة والتسليم."
+    },
+    "event_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "إصدار المخطط — ترقية = ملف جديد + إضافات فقط."
+    },
+    "@timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "زمن وقوع الحدث (UTC)."
+    },
+    "ingest_timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "زمن دخول الحدث خط المعالجة (UTC)."
+    },
+    "processed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "زمن انتهاء معالجة الحدث (UTC)."
+    },
+    "event": {
+      "type": "object",
+      "required": ["kind", "category", "outcome", "severity", "severity_label"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["event", "alert", "metric"], "description": "نوع الحدث." },
+        "category": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "فئات ECS — مثل [authentication], [network]."
+        },
+        "type": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "أنواع ECS — مثل [start], [denied]."
+        },
+        "action": { "type": ["string", "null"], "description": "الفعل — authentication_failure، firewall_deny." },
+        "outcome": { "type": "string", "enum": ["success", "failure", "unknown"], "description": "النتيجة." },
+        "severity": { "type": "integer", "minimum": 1, "maximum": 15, "description": "خطورة Wazuh (1-15)." },
+        "severity_label": { "type": "string", "enum": ["info", "low", "medium", "high", "critical"], "description": "تسمية الخطورة." },
+        "risk_score": { "type": "integer", "minimum": 0, "maximum": 100, "description": "درجة الخطر المركّبة." },
+        "original": { "type": ["string", "null"], "description": "السطر الأصلي — مرجع سريع." }
+      }
+    },
+    "message": { "type": "string", "description": "رسالة واضحة للمحلل." },
+    "raw_ref": { "type": "string", "description": "معرّف السجل الخام الأصلي في soc-raw-* (ULID)." },
+    "source": {
+      "type": ["object", "null"],
+      "description": "المصدر (ECS).",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "ip": { "type": ["string", "null"] },
+        "port": { "type": ["integer", "null"] },
+        "domain": { "type": ["string", "null"] },
+        "geo": {
+          "type": ["object", "null"],
+          "properties": {
+            "country_iso": { "type": "string" },
+            "city": { "type": "string" },
+            "asn": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "destination": {
+      "type": ["object", "null"],
+      "description": "الوجهة (ECS).",
+      "properties": {
+        "ip": { "type": ["string", "null"] },
+        "port": { "type": ["integer", "null"] }
+      }
+    },
+    "network": {
+      "type": ["object", "null"],
+      "description": "الشبكة (ECS).",
+      "properties": {
+        "transport": { "type": ["string", "null"] },
+        "protocol": { "type": ["string", "null"] },
+        "direction": { "type": "string", "enum": ["inbound", "outbound", "internal", "unknown"] }
+      }
+    },
+    "host": {
+      "type": ["object", "null"],
+      "description": "المضيف (ECS).",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "hostname": { "type": ["string", "null"] },
+        "os": {
+          "type": ["object", "null"],
+          "properties": {
+            "family": { "type": "string" },
+            "version": { "type": "string" },
+            "platform": { "type": "string" }
+          }
+        },
+        "ip": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "user": {
+      "type": ["object", "null"],
+      "description": "المستخدم (ECS).",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "id": { "type": ["string", "null"] },
+        "domain": { "type": ["string", "null"] }
+      }
+    },
+    "process": {
+      "type": ["object", "null"],
+      "description": "العملية (ECS).",
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "pid": { "type": ["integer", "null"] },
+        "executable": { "type": ["string", "null"] },
+        "command_line": { "type": ["string", "null"] }
+      }
+    },
+    "file": {
+      "type": ["object", "null"],
+      "description": "الملف (ECS).",
+      "properties": {
+        "path": { "type": ["string", "null"] },
+        "name": { "type": ["string", "null"] },
+        "size": { "type": ["integer", "null"] },
+        "hash": {
+          "type": ["object", "null"],
+          "description": "بصمات الملف — تُملأ من Wazuh FIM أو وكيل SIME.",
+          "properties": {
+            "md5": { "type": ["string", "null"] },
+            "sha1": { "type": ["string", "null"] },
+            "sha256": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "log": {
+      "type": ["object", "null"],
+      "description": "معلومات السجل (ECS).",
+      "properties": {
+        "level": { "type": ["string", "null"] },
+        "logger": { "type": ["string", "null"] },
+        "file": { "type": ["object", "null"], "properties": { "path": { "type": "string" } } },
+        "origin": { "type": "string", "enum": ["wazuh_agent", "syslog", "filebeat", "api"] }
+      }
+    },
+    "rule": {
+      "type": ["object", "null"],
+      "description": "القاعدة التي أطلقت الحدث/التنبيه.",
+      "properties": {
+        "id": { "type": ["string", "null"] },
+        "name": { "type": ["string", "null"] },
+        "description": { "type": ["string", "null"] },
+        "level": { "type": ["integer", "null"] },
+        "groups": { "type": "array", "items": { "type": "string" } },
+        "source_engine": { "type": ["string", "null"], "enum": ["wazuh", "soc", null] },
+        "compliance": {
+          "type": ["object", "null"],
+          "description": "تعيينات الامتثال من Wazuh (PCI-DSS، GDPR، ...).",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "mitre": {
+          "type": ["object", "null"],
+          "properties": {
+            "id": { "type": "array", "items": { "type": "string" } },
+            "tactic": { "type": "array", "items": { "type": "string" } },
+            "technique": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "collector": {
+      "type": "object",
+      "required": ["id", "source_type"],
+      "description": "المُجمِّع الذي التقط الحدث.",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": ["string", "null"] },
+        "version": { "type": ["string", "null"] },
+        "source_type": { "type": "string", "enum": ["windows", "linux", "network_device", "firewall", "web_server", "application", "dns", "dhcp", "vpn"] }
+      }
+    },
+    "pipeline": {
+      "type": "object",
+      "required": ["parse_ok", "normalization_ok", "validation_status", "quality_score", "stages"],
+      "description": "سجل رحلة الحدث — شفافية المعالجة.",
+      "properties": {
+        "parse_ok": { "type": "boolean" },
+        "normalization_ok": { "type": "boolean" },
+        "validation_status": { "type": "string", "enum": ["valid", "partial", "invalid"] },
+        "dropped_fields": { "type": "array", "items": { "type": "string" } },
+        "enrichments": { "type": "array", "items": { "type": "string" } },
+        "quality_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "stages": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "soc": {
+      "type": ["object", "null"],
+      "description": "جذر المشروع — ربط الأصول والخصائص الخاصة.",
+      "properties": {
+        "asset_id": { "type": ["string", "null"] },
+        "asset_name": { "type": ["string", "null"] },
+        "asset_type": { "type": ["string", "null"] },
+        "asset_criticality": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+        "asset_environment": { "type": ["string", "null"] },
+        "asset_fqdn": { "type": ["string", "null"] },
+        "asset_location": {
+          "type": ["object", "null"],
+          "description": "الموقع الفيزيائي للأصل كما هو مسجَّل في المخزون.",
+          "properties": {
+            "site": { "type": ["string", "null"] },
+            "rack": { "type": ["string", "null"] },
+            "room": { "type": ["string", "null"] }
+          }
+        },
+        "source_category": { "type": ["string", "null"] },
+        "dedup_key": { "type": ["string", "null"] }
+      }
+    },
+    "tags": { "type": "array", "items": { "type": "string" }, "description": "وسوم." },
+    "dns": {
+      "type": ["object", "null"],
+      "description": "حقول DNS — اسم الاستعلام ونوعه ورمز الاستجابة.",
+      "properties": {
+        "question": {
+          "type": ["object", "null"],
+          "properties": {
+            "name": { "type": ["string", "null"] },
+            "type": { "type": ["string", "null"] }
+          }
+        },
+        "response_code": { "type": ["string", "null"] }
+      }
+    },
+    "labels": { "type": "object", "description": "تسميات حرة." }
+  }
+}

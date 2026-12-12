@@ -1,0 +1,120 @@
+# ═══════════════════════════════════════════════════════════════════
+# ⚠️ ملف مُولَّد آلياً — لا تُحرّره باليد
+#
+# التوليد: python -m app.cli export-policies
+# التحقّق: pytest -m unit -k policy_artifacts
+#
+# المصدر الوحيد للسياسة هو الكود: constants.py + مصفوفة الأدوار في
+# db/seed.py. ما هنا مُشتقّ منه، فالتعديل اليدوي يُمحى عند أول توليد
+# ويُفشل اختبار التحقّق قبل أن يصل الفرق إلى مراجعة أحد.
+# ═══════════════════════════════════════════════════════════════════
+
+# الأدوار وصلاحياتها كما تُزرع في `role_permissions` — القائمة **صريحة**
+# لا مختصرة (`events:*`). الصيغة المختصرة تُقرأ بالعين ولا تُنفَّذ، ولا
+# تكشف أن `audit:read` مثلاً مشمول — والقائمة الصريحة تُجيب قبل السؤال.
+
+source: constants.SystemRole + db.seed.ROLE_PERMISSION_MATRIX
+role_count: 7
+roles:
+  - name: SuperAdmin
+    is_system: true
+    permission_count: 22
+    permissions:
+      - dashboard:read
+      - events:read
+      - events:write
+      - events:export
+      - alerts:read
+      - alerts:write
+      - assets:read
+      - assets:write
+      - sources:read
+      - sources:write
+      - rules:read
+      - rules:write
+      - quality:read
+      - quality:reprocess
+      - health:read
+      - health:write
+      - users:admin
+      - audit:read
+      - handoff:read
+      - handoff:ack
+      - handoff:admin
+      - system:admin
+  - name: SOC_Admin
+    is_system: true
+    permission_count: 21
+    permissions:
+      - dashboard:read
+      - events:read
+      - events:write
+      - events:export
+      - alerts:read
+      - alerts:write
+      - assets:read
+      - assets:write
+      - sources:read
+      - sources:write
+      - rules:read
+      - rules:write
+      - quality:read
+      - quality:reprocess
+      - health:read
+      - health:write
+      - users:admin
+      - audit:read
+      - handoff:read
+      - handoff:ack
+      - handoff:admin
+  - name: SOC_Analyst_L2
+    is_system: true
+    permission_count: 10
+    permissions:
+      - dashboard:read
+      - events:read
+      - events:export
+      - alerts:read
+      - alerts:write
+      - assets:read
+      - assets:write
+      - rules:read
+      - quality:read
+      - health:read
+  - name: SOC_Analyst_L1
+    is_system: true
+    permission_count: 6
+    permissions:
+      - dashboard:read
+      - events:read
+      - alerts:read
+      - alerts:write
+      - assets:read
+      - rules:read
+  - name: Auditor
+    is_system: true
+    permission_count: 2
+    permissions:
+      - dashboard:read
+      - audit:read
+  - name: ReadOnly
+    is_system: true
+    permission_count: 10
+    permissions:
+      - dashboard:read
+      - events:read
+      - alerts:read
+      - assets:read
+      - sources:read
+      - rules:read
+      - quality:read
+      - health:read
+      - audit:read
+      - handoff:read
+  - name: Integrator
+    is_system: true
+    permission_count: 3
+    permissions:
+      - events:read
+      - handoff:read
+      - handoff:ack

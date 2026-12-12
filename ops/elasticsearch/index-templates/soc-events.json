@@ -1,0 +1,20 @@
+/**
+ * قالب الفهرس soc-events-* — يجمع soc-common + soc-events.
+ * يوضع lifecycle في القالب ابتداءً حتى لا يتعارض مع مكوّن soc-common
+ * (الذي يضع soc-policy-default كقيمة بديلة).
+ */
+{
+  "index_patterns": ["soc-events-*"],
+  "priority": 110,
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-events",
+      "index.lifecycle.rollover_alias": "soc-events"
+    }
+  },
+  "composed_of": ["soc-common", "soc-events"],
+  "_meta": {
+    "description": "فهرس الأحداث الموحّدة — ECS + soc.*، يومي، dynamic:strict.",
+    "version": 1
+  }
+}

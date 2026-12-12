@@ -1,0 +1,55 @@
+# ═══════════════════════════════════════════════════════════════════
+# Self-hosted overlay — PostgreSQL inside Docker
+# ═══════════════════════════════════════════════════════════════════
+# الاستخدام (Linux أو أي مضيف Docker):
+#   docker compose --env-file .env \
+#     -f docker/docker-compose.yml \
+#     -f docker/docker-compose.linux.yml \
+#     --profile core --profile app up -d --build
+#
+# الغرض: التشغيل على خادم Linux نظيف بلا PostgreSQL مثبَّت على المضيف.
+# ملف docker-compose.yml الأساسي يفترض PostgreSQL محلياً؛ هذا الملف يضيف
+# حاوية PostgreSQL ويوجّه الـ API إليها، مع الحفاظ على نفس الشبكات
+# والقيود الأمنية (لا منفذ منشور على المضيف).
+# ═══════════════════════════════════════════════════════════════════
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["core", "app"]
+    container_name: soc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-soc_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-soc_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required — run scripts/install-linux.sh or edit .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER:-soc_app} -d ${POSTGRES_DB:-soc_platform}
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks:
+      - soc-backend
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  api:
+    environment:
+      POSTGRES_HOST: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  agent-ingest:
+    environment:
+      POSTGRES_HOST: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy

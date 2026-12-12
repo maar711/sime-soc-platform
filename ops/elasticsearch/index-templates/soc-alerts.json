@@ -1,0 +1,18 @@
+/**
+ * قالب الفهرس soc-alerts-* — يجمع soc-common + soc-alerts.
+ */
+{
+  "index_patterns": ["soc-alerts-*"],
+  "priority": 110,
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-alerts",
+      "index.lifecycle.rollover_alias": "soc-alerts"
+    }
+  },
+  "composed_of": ["soc-common", "soc-alerts"],
+  "_meta": {
+    "description": "فهرس التنبيهات الأوّلية — مخطط §11، يومي، dynamic:strict.",
+    "version": 1
+  }
+}

@@ -1,0 +1,102 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات خدمة DNS → ECS — عائلة مصدر مستقلة ضمن المصادر الثمانية
+# ─────────────────────────────────────────────────────────────────────────
+# يغطّي: BIND/named، Unbound، dnsmasq، Windows DNS Server، CoreDNS،
+# وأي سجل يحمل بصمة استعلام DNS واضحة. لا نعتمد على اسم المورّد.
+# ─────────────────────────────────────────────────────────────────────────
+
+patterns:
+  # BIND / named: client 10.0.0.5#53211 (example.com): query: example.com IN A + (10.0.0.53)
+  - name: bind_query
+    regex: '(?i)client\s+(\S+?)#(\d+)(?:\s+\([^)]*\))?:\s+query:\s+(\S+)\s+IN\s+(\S+)'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dns_query
+      outcome: success
+      severity: 3
+    captures:
+      source.ip: 1
+      source.port: 2
+      dns.question.name: 3
+      dns.question.type: 4
+
+  # BIND / named: client 10.0.0.5#53211 (example.com): query failed (SERVFAIL)
+  - name: bind_query_failed
+    regex: '(?i)client\s+(\S+?)#(\d+).*?query\s+failed\s+\((\w+)\)'
+    event:
+      category: [network]
+      type: [protocol, denied]
+      action: dns_resolution_failed
+      outcome: failure
+      severity: 6
+    captures:
+      source.ip: 1
+      source.port: 2
+      dns.response_code: 3
+
+  # Unbound: info: 10.0.0.5 example.com. A IN
+  - name: unbound_query
+    regex: '(?i)(?:info:\s+)?(\d{1,3}(?:\.\d{1,3}){3})\s+(\S+?)\.?\s+(A|AAAA|MX|TXT|CNAME|PTR|SRV|NS|SOA)\s+IN\b'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dns_query
+      outcome: success
+      severity: 3
+    captures:
+      source.ip: 1
+      dns.question.name: 2
+      dns.question.type: 3
+
+  # dnsmasq: query[A] example.com from 10.0.0.5
+  - name: dnsmasq_query
+    regex: '(?i)query\[(A|AAAA|MX|TXT|CNAME|PTR|SRV|NS|SOA)\]\s+(\S+)\s+from\s+(\S+)'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dns_query
+      outcome: success
+      severity: 3
+    captures:
+      dns.question.type: 1
+      dns.question.name: 2
+      source.ip: 3
+
+  # Windows DNS Server / OPNsense Unbound / generic DNS
+  - name: windows_dns_query
+    regex: '(?i)(?:DNS|Domain Name System).*?(?:query|lookup|request).*?(?:name|qname|domain)[=:]\s*["'']?([^\s"'',]+)'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dns_query
+      outcome: success
+      severity: 3
+    captures:
+      dns.question.name: 1
+
+  # Generic failure: SERVFAIL / NXDOMAIN / REFUSED / FORMERR / timeout
+  - name: dns_query_failed
+    regex: '(?i)(?:DNS|Domain Name System|named|unbound|dnsmasq).*(SERVFAIL|NXDOMAIN|REFUSED|FORMERR|TIMEOUT|failure|failed)'
+    event:
+      category: [network]
+      type: [protocol, denied]
+      action: dns_resolution_failed
+      outcome: failure
+      severity: 6
+    captures:
+      dns.response_code: 1
+
+  # Generic DNS query without a parseable name — still a real DNS source event
+  - name: dns_generic
+    regex: '(?i)\b(?:DNS|Domain Name System|named\[|unbound\[|dnsmasq\[)'
+    event:
+      category: [network]
+      type: [protocol, info]
+      action: dns_activity
+      outcome: unknown
+      severity: 3
+
+default:
+  category: [network]
+  severity: 4

@@ -1,0 +1,113 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "soc-platform-backend"
+version = "0.1.0"
+description = "منصة المراقبة الأمنية وإدارة السجلات المركزية — المشروع الأول في بيئة SOC معيارية"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+
+dependencies = [
+    # ─── إطار الواجهة البرمجية ───────────────────────────────────────
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.32,<1.0",
+    "python-multipart>=0.0.12",
+
+    # ─── الإعدادات والتحقق ──────────────────────────────────────────
+    "pydantic>=2.9,<3.0",
+    "pydantic-settings>=2.6,<3.0",
+    # مطلوب لـ`pydantic.EmailStr` — وبدونه يفشل بناء أي نموذج يستخدمه
+    # بخطأ استيراد عند الإقلاع، لا عند التحقق من قيمة. ومكتوب صراحةً هنا
+    # بدل الاعتماد عليه ضمنياً: الاعتمادية غير المُعلَنة أسوأ من غائبة،
+    # لأنها تعمل على جهاز كاتِبها وتفشل على غيره.
+    "email-validator>=2.2,<3.0",
+    "jsonschema==4.23.0",
+    "rpds-py==0.20.1",
+    # مولّد ملفات السياسة في `authentication/` — كتابة YAML بيدٍ أمّنٌ من
+    # كتابة مُرمِّز خاص بنا: قيمة تحوي `:` أو بداية سطر خاصة تُنتج ملفاً
+    # غير صالح، وملف سياسة غير صالح أسوأ من ملف غائب. والمدى مقيَّد بـ`<7.0`
+    # لأن اختبار التطابق يقارن **المُفكَّك** لا النصّ (راجع
+    # `test_policy_artifacts.py`) — فالتقييد هنا احتياط للمُصدِّر لا شرط للصحّة.
+    "pyyaml>=6.0,<7.0",
+
+    # ─── التخزين ────────────────────────────────────────────────────
+    "sqlalchemy[asyncio]>=2.0.36,<3.0",
+    "asyncpg>=0.30,<1.0",
+    "alembic>=1.14,<2.0",
+    "elasticsearch[async]>=8.15,<9.0",
+    "redis>=5.2,<6.0",
+
+    # ─── التسجيل ────────────────────────────────────────────────────
+    "structlog>=24.4,<25.0",
+
+    # ─── المصادقة (تُستخدم في المرحلة 8 — الاعتماديات جاهزة مسبقاً) ──
+    "pyjwt>=2.10,<3.0",
+    "argon2-cffi>=23.1,<24.0",
+
+    # ─── عميل HTTP (Wazuh API والتسليم الآلي) ────────────────────────
+    "httpx>=0.28,<1.0",
+
+    # ─── التقارير المتقدمة (PDF / PowerPoint) ───────────────────────
+    # reportlab + python-pptx لتوليد المستندات، و arabic-reshaper + python-bidi
+    # لتشكيل النص العربي واتجاهه داخل PDF. PowerPoint يعالج العربية بنفسه.
+    "reportlab>=4.2,<6.0",
+    "python-pptx>=1.0,<2.0",
+    "openpyxl>=3.1,<4.0",
+    "arabic-reshaper>=3.0,<4.0",
+    "python-bidi>=0.6,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.3,<10.0",
+    "pytest-asyncio>=1.0,<2.0",
+    "pytest-cov>=6.0,<7.0",
+    "httpx>=0.28,<1.0",
+    "ruff>=0.8,<1.0",
+    "mypy>=1.13,<2.0",
+    "types-PyYAML>=6.0,<7.0",
+    # فحص الثغرات في الاعتماديات — يستخدمه scripts/security_scan.ps1
+    "pip-audit>=2.7,<3.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+# ─── Ruff — المدقّق والمُنسّق المعتمد ────────────────────────────────
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+# ─── Pytest ─────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra --strict-markers"
+markers = [
+    "unit: اختبارات وحدة — لا تحتاج خدمات خارجية",
+    "integration: تحتاج خدمات Docker تعمل",
+    "contract: تتحقق من مطابقة الـ API لمخططات JSON Schema",
+]
+
+# ─── Mypy ───────────────────────────────────────────────────────────
+[tool.mypy]
+python_version = "3.11"
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+disallow_untyped_defs = true
+ignore_missing_imports = true

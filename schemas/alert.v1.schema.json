@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sime.local/schemas/alert.v1.schema.json",
+  "title": "SOC Alert Output v1",
+  "description": "عقد التنبيه الأولي وقراره كما يُسلَّم للمشروعين 2 و3. الحقول الإضافية مسموحة لتوافق向前.",
+  "type": "object",
+  "required": [
+    "alert_id",
+    "rule_id",
+    "title",
+    "severity",
+    "status",
+    "risk_score",
+    "first_seen",
+    "last_seen",
+    "updated_at",
+    "tags"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "alert_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "معرّف التنبيه الثابت."
+    },
+    "event_id": {
+      "type": ["string", "null"],
+      "description": "الحدث الموحّد الذي أنتج التنبيه."
+    },
+    "rule_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "معرّف قاعدة P1 التي أنتجت التنبيه."
+    },
+    "rule_level": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "مستوى القاعدة الأصلي."
+    },
+    "title": {
+      "type": "string",
+      "description": "عنوان التنبيه."
+    },
+    "description": {
+      "type": ["string", "null"]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "informational", "info"]
+    },
+    "severity_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "risk_score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "أولوية أولية محسوبة من مستوى القاعدة وحساسية الأصل."
+    },
+    "confidence": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "status": {
+      "type": "string",
+      "enum": ["new", "acknowledged", "in_progress", "closed"]
+    },
+    "occurrence_count": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "first_seen": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_seen": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "زمن آخر تغيير — أساس مؤشر إعادة تسليم قرارات التنبيه."
+    },
+    "asset_id": {
+      "type": ["string", "null"]
+    },
+    "assignee_id": {
+      "type": ["string", "null"]
+    },
+    "assigned_by": {
+      "type": ["string", "null"]
+    },
+    "assigned_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "ack_by": {
+      "type": ["string", "null"]
+    },
+    "ack_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "ack_comment": {
+      "type": ["string", "null"]
+    },
+    "closed_by": {
+      "type": ["string", "null"]
+    },
+    "closed_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "close_reason": {
+      "type": ["string", "null"]
+    },
+    "close_comment": {
+      "type": ["string", "null"]
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "وسوم التصفية والربط."
+    },
+    "sla_breached": {
+      "type": ["boolean", "null"]
+    },
+    "sla_due_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  }
+}

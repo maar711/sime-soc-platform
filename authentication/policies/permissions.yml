@@ -1,0 +1,179 @@
+# ═══════════════════════════════════════════════════════════════════
+# ⚠️ ملف مُولَّد آلياً — لا تُحرّره باليد
+#
+# التوليد: python -m app.cli export-policies
+# التحقّق: pytest -m unit -k policy_artifacts
+#
+# المصدر الوحيد للسياسة هو الكود: constants.py + مصفوفة الأدوار في
+# db/seed.py. ما هنا مُشتقّ منه، فالتعديل اليدوي يُمحى عند أول توليد
+# ويُفشل اختبار التحقّق قبل أن يصل الفرق إلى مراجعة أحد.
+# ═══════════════════════════════════════════════════════════════════
+
+# كتالوج الصلاحيات، ومن يملك كلَّ واحدة. عرضان لسياسة واحدة: بالمورد هنا،
+# وبالدور في `roles.yml`. تطابقهما ليس مصادفة — كلاهما من المصفوفة نفسها.
+
+source: constants.Permission + db.seed.ROLE_PERMISSION_MATRIX
+permission_count: 22
+permissions:
+  - code: dashboard:read
+    resource: dashboard
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - SOC_Analyst_L1
+      - Auditor
+      - ReadOnly
+  - code: events:read
+    resource: events
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - SOC_Analyst_L1
+      - ReadOnly
+      - Integrator
+  - code: events:write
+    resource: events
+    action: write
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+  - code: events:export
+    resource: events
+    action: export
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+  - code: alerts:read
+    resource: alerts
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - SOC_Analyst_L1
+      - ReadOnly
+  - code: alerts:write
+    resource: alerts
+    action: write
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - SOC_Analyst_L1
+  - code: assets:read
+    resource: assets
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - SOC_Analyst_L1
+      - ReadOnly
+  - code: assets:write
+    resource: assets
+    action: write
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+  - code: sources:read
+    resource: sources
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - ReadOnly
+  - code: sources:write
+    resource: sources
+    action: write
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+  - code: rules:read
+    resource: rules
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - SOC_Analyst_L1
+      - ReadOnly
+  - code: rules:write
+    resource: rules
+    action: write
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+  - code: quality:read
+    resource: quality
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - ReadOnly
+  - code: quality:reprocess
+    resource: quality
+    action: reprocess
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+  - code: health:read
+    resource: health
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - SOC_Analyst_L2
+      - ReadOnly
+  - code: health:write
+    resource: health
+    action: write
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+  - code: users:admin
+    resource: users
+    action: admin
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+  - code: audit:read
+    resource: audit
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - Auditor
+      - ReadOnly
+  - code: handoff:read
+    resource: handoff
+    action: read
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - ReadOnly
+      - Integrator
+  - code: handoff:ack
+    resource: handoff
+    action: ack
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+      - Integrator
+  - code: handoff:admin
+    resource: handoff
+    action: admin
+    granted_to:
+      - SuperAdmin
+      - SOC_Admin
+  - code: system:admin
+    resource: system
+    action: admin
+    granted_to:
+      - SuperAdmin

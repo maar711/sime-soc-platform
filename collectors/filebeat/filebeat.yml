@@ -1,0 +1,136 @@
+# ═══════════════════════════════════════════════════════════════════
+# Filebeat — شحن السجلات الخام إلى Elasticsearch
+# ───────────────────────────────────────────────────────────────────
+# المسؤولية الوحيدة: قراءة الملفات وكتابتها في فهرس السجل الخام
+# مع سياق الجمع (المُجمِّع، نوع المصدر، الموقع في الملف، البصمة).
+#
+# لا فك ترميز ولا تطبيع هنا — تلك مسؤوليات المرحلتين 2 و3.
+#
+# ⚠️  نسبة الحقول أدناه جزء من عقد الجودة: طبقة التحقق (المرحلة 4)
+#     تعتمد على وجود `sha256` و`collected_at` و`collector_id` في كل مستند.
+# ═══════════════════════════════════════════════════════════════════
+
+filebeat.inputs:
+
+  # ─── سجلات الأجهزة المستقبَلة عبر Syslog ──────────────────────────
+  # المسار يُنظَّم كـ /var/log/remote/<host>/<date>.log — اسم المضيف
+  # يصبح نوع المصدر الأولي (classification الفعلي في مرحلة التطبيع).
+  - type: filestream
+    id: syslog-remote
+    enabled: true
+    paths:
+      - /var/log/remote/*/*.log
+    fields:
+      collector_id: syslog-ng
+      collector_type: syslog_ng
+      original_format: syslog_rfc3164
+      source_type: network_device
+    fields_under_root: true
+
+  # ─── سجلات تطبيقات بصيغة JSON ─────────────────────────────────────
+  # التطبيقات الحديثة تُسجّل JSON — يُفكّ تلقائياً بلا مُفكِّك مخصّص
+  # - type: filestream
+  #   id: app-json
+  #   paths: ["/var/log/apps/*.json"]
+  #   parsers:
+  #     - ndjson: { target: "", add_error_key: true }
+  #   fields:
+  #     collector_id: filebeat-app
+  #     source_class: application
+  #     original_format: json
+
+  # ─── سجلات خوادم الويب ────────────────────────────────────────────
+  # ملاحظة: لسجلات Nginx/Apache يُفضَّل استخدام وحدة Filebeat الجاهزة
+  # (filebeat.modules) على config مخصّص — تُفعَّل في المرحلة 1 ويُعاد
+  # استخدام تحليلها الجاهز بدل كتابته من الصفر.
+
+# ═══════════════════════════════════════════════════════════════════
+# المعالجات
+# ═══════════════════════════════════════════════════════════════════
+processors:
+
+  # معرّف ثابت لكل سطر وبصمة للمحتوى الخام.
+  - fingerprint:
+      fields: ["message", "log.file.path", "log.offset"]
+      target_field: "raw_id"
+      method: "sha256"
+      ignore_missing: false
+  - copy_fields:
+      fields:
+        - from: "raw_id"
+          to: "@metadata._id"
+      fail_on_error: true
+      ignore_missing: false
+  - fingerprint:
+      fields: ["message"]
+      target_field: "sha256"
+      method: "sha256"
+      ignore_missing: false
+
+  # استكمال غلاف السجل الخام v1 من حقول Filebeat.
+  - copy_fields:
+      fields:
+        - from: "message"
+          to: "original"
+        - from: "@timestamp"
+          to: "collected_at"
+        - from: "@timestamp"
+          to: "received_at"
+      fail_on_error: true
+      ignore_missing: false
+  - add_fields:
+      target: ""
+      fields:
+        ingest_engine: filebeat
+        processing:
+          status: pending
+
+  # حذف حقول Filebeat الداخلية التي لا قيمة تحليلية لها.
+  # تُبقى `input.type` و`log.file.path` و`log.offset` — الأخيران مطلوبان
+  # لتتبّع أي سطر في أي ملف وصل منه بالضبط.
+  - drop_fields:
+      fields: ["agent.ephemeral_id", "agent.id", "ecs.version", "host.os", "input.type"]
+      ignore_missing: true
+
+# ═══════════════════════════════════════════════════════════════════
+# المخرجات — السجل الخام في Elasticsearch
+# ═══════════════════════════════════════════════════════════════════
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  # فهرس يومي — يتيح التدوير وحذف الأيام القديمة باستقلال (ILM في المرحلة 4)
+  index: "soc-raw-%{+yyyy.MM.dd}"
+  # إعادة المحاولة بدل إسقاط الأحداث عند تعطّل Elasticsearch مؤقتاً.
+  # لا فقدان سجلات هو شرط أساسي في منصة مراجعة أمنية.
+  max_retries: -1
+  bulk_max_size: 2048
+  backoff.init: 2s
+  backoff.max: 60s
+
+# ═══════════════════════════════════════════════════════════════════
+# قوالب الفهارس ودورة الحياة
+# ═══════════════════════════════════════════════════════════════════
+setup.template:
+  name: "soc-raw"
+  pattern: "soc-raw-*"
+  # نُبقي الإعداد التلقائي معطَّلاً: مخطط السجل الخام يُدار مركزياً في
+  # ops/elasticsearch/ (المرحلة 1) حتى يكون تحت مراجعة الإصدارات.
+  enabled: false
+
+setup.ilm:
+  # سياسة دورة الحياة تُطبَّق مركزياً لا من Filebeat — نفس السبب أعلاه
+  enabled: false
+
+# ═══════════════════════════════════════════════════════════════════
+# التسجيل الداخلي
+# ═══════════════════════════════════════════════════════════════════
+logging.level: info
+logging.to_files: false
+logging.metrics:
+  enabled: true
+  period: 30s   # تقارير دورية عن عدد الأحداث المشحونة والمُسقَطة
+
+# نقطة فحص داخلية فقط — لا تُنشر على منفذ المضيف. يصل إليها API عبر
+# شبكة Docker soc-ingest لتمييز تعطل Filebeat عن تعطل Elasticsearch.
+http.enabled: true
+http.host: "0.0.0.0"
+http.port: 5066

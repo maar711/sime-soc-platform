@@ -1,0 +1,5 @@
+3 <86>Mar 22 09:14:03 fw-edge-01 %ASA-6-302013: Built inbound TCP connection 12345 for outside:203.0.113.44/51234 to inside:10.10.20.5/3389 duration 0:00:00 bytes 0
+3 <134>Mar 22 09:14:03 fw-edge-01 %ASA-4-106023: Deny tcp src outside:203.0.113.44/51234 dst inside:10.10.20.5/3389 by access-group "outside-in"
+3 <134>Mar 22 09:14:09 fw-edge-01 %ASA-3-305006: Regular translation creation failed for icmp src outside:203.0.113.44 dst inside:10.10.20.5
+3 <134>Mar 22 09:18:30 fw-edge-01 %ASA-4-111005: User a.ali executed cmd: write memory
+3 <134>Mar 22 09:18:42 fw-edge-01 %ASA-6-609001: Accessed management server through HTTPS from outside:203.0.113.44/55500 to outside:203.0.113.1/443 for user admin

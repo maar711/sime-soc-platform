@@ -1,0 +1,108 @@
+{
+  "generated_at": "2026-12-03T19:47:40.251244+00:00",
+  "base_url": "http://localhost:8000/api/v1",
+  "checks": [
+    {
+      "check": "API liveness",
+      "passed": true,
+      "evidence": "HTTP 200"
+    },
+    {
+      "check": "Security header x-content-type-options",
+      "passed": true,
+      "evidence": "nosniff"
+    },
+    {
+      "check": "Security header x-frame-options",
+      "passed": true,
+      "evidence": "DENY"
+    },
+    {
+      "check": "Security header referrer-policy",
+      "passed": true,
+      "evidence": "strict-origin-when-cross-origin"
+    },
+    {
+      "check": "Security header permissions-policy",
+      "passed": true,
+      "evidence": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    },
+    {
+      "check": "Security header content-security-policy",
+      "passed": true,
+      "evidence": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    },
+    {
+      "check": "CORS rejects untrusted origin",
+      "passed": true,
+      "evidence": "allow-origin=none"
+    },
+    {
+      "check": "CSRF/origin guard blocks cross-site POST",
+      "passed": true,
+      "evidence": "HTTP 403"
+    },
+    {
+      "check": "Protected endpoint requires authentication",
+      "passed": true,
+      "evidence": "HTTP 401"
+    },
+    {
+      "check": "Admin login",
+      "passed": true,
+      "evidence": "HTTP 200"
+    },
+    {
+      "check": "Refresh cookie is HttpOnly+SameSite",
+      "passed": true,
+      "evidence": "soc_refresh=6TCqHwq_3HvdyPOE_9mltyN50gtoKoF-JU-KDkAvIWQ; HttpOnly; Max-Age=28800; Path=/api/v1/auth; SameSite=strict, soc_csrf=7j1wo4aSJFBqfHfipEbzJivNlQmI32uTj"
+    },
+    {
+      "check": "CSRF cookie issued",
+      "passed": true,
+      "evidence": "soc_csrf present"
+    },
+    {
+      "check": "XSS payload accepted as data",
+      "passed": true,
+      "evidence": "HTTP 200"
+    },
+    {
+      "check": "SQLi probe does not 500",
+      "passed": true,
+      "evidence": "HTTP 200"
+    },
+    {
+      "check": "Event responses are JSON",
+      "passed": true,
+      "evidence": "application/json"
+    },
+    {
+      "check": "Oversized request is rejected",
+      "passed": true,
+      "evidence": "HTTP 413"
+    },
+    {
+      "check": "Forgot-password does not enumerate users",
+      "passed": true,
+      "evidence": "HTTP 200"
+    },
+    {
+      "check": "Invalid reset token rejected",
+      "passed": true,
+      "evidence": "HTTP 422"
+    },
+    {
+      "check": "Login rate limiting triggers",
+      "passed": true,
+      "evidence": "statuses=[401, 401, 401, 401, 401, 401, 401, 401, 429, 429, 429, 429, 429, 429, 429]"
+    },
+    {
+      "check": "Rate-limited response carries Retry-After",
+      "passed": true,
+      "evidence": "13"
+    }
+  ],
+  "passed": 20,
+  "failed": 0
+}

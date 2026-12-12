@@ -1,0 +1,19 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين مستوى القاعدة إلى تسمية الخطورة — المرحلة 3 / المهمة 35
+# ─────────────────────────────────────────────────────────────────────────
+# مستوى Wazuh على سلّم 1-15 (كلما زاد أخطر). نعيّنه إلى تسمية واحدة من:
+#   informational | low | medium | high | critical
+#
+# ثوابت القرار:
+#   0-3   → informational
+#   4-6   → low
+#   7-9   → medium
+#   10-12 → high
+#   13-15 → critical
+# ─────────────────────────────────────────────────────────────────────────
+severity:
+  - { min: 0,  max: 3,  label: informational, score_base: 1 }
+  - { min: 4,  max: 6,  label: low,            score_base: 2 }
+  - { min: 7,  max: 9,  label: medium,         score_base: 3 }
+  - { min: 10, max: 12, label: high,           score_base: 4 }
+  - { min: 13, max: 15, label: critical,       score_base: 5 }

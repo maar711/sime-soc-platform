@@ -1,0 +1,20 @@
+/**
+ * قالب الفهرس soc-raw-* — يجمع soc-common + soc-raw.
+ * يفرض lifecycle soc-policy-raw (يتقدّم على soc-policy-default في soc-common)
+ * ويربط الـ rollover_alias حتى يعمل الـ rollover في السياسة.
+ */
+{
+  "index_patterns": ["soc-raw-*"],
+  "priority": 100,
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-raw",
+      "index.lifecycle.rollover_alias": "soc-raw"
+    }
+  },
+  "composed_of": ["soc-common", "soc-raw"],
+  "_meta": {
+    "description": "فهرس السجل الخام — يومي soc-raw-%{yyyy.MM.dd}، Filebeat يكتب إليه.",
+    "version": 1
+  }
+}

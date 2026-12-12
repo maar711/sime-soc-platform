@@ -1,0 +1,13 @@
+# Horizontal scaling overlay — يعمل مع Nginx upstream soc_api.
+# الاستخدام:
+#   docker compose --env-file ../.env -f docker-compose.yml -f docker-compose.scale.yml \
+#                  --profile core --profile app up -d --scale api=3
+#
+# ملاحظة: منفذ المضيف 8000 يُلغى هنا لأن Nginx هو نقطة الدخول الوحيدة
+# عند التشغيل متعدد النسخ. الوصول المباشر للـ API يبقى عبر /api/ من Nginx.
+services:
+  api:
+    container_name: !reset null
+    ports: !reset []
+    deploy:
+      replicas: 3

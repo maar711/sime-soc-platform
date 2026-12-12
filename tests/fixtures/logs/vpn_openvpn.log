@@ -1,0 +1,4 @@
+Nov 25 21:05:00 vpn01 openvpn[1234]: 10.0.0.5:52344 peer connection established
+Nov 25 21:05:01 vpn01 openvpn[1234]: 10.0.0.6:52345 AUTH_FAILED
+Nov 25 21:05:02 vpn01 openvpn[1234]: 10.0.0.7:52346 TLS Error: TLS handshake failed
+Nov 25 21:05:03 vpn01 openvpn[1234]: 10.0.0.8:52347 Initialization Sequence Completed

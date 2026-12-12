@@ -1,0 +1,83 @@
+<decoder name="soc-json">
+  <program_name>^soc-platform</program_name>
+</decoder>
+
+<decoder name="soc-ssh">
+  <program_name>^sshd$</program_name>
+</decoder>
+
+<decoder name="soc-ssh-failed">
+  <prematch>Failed password for </prematch>
+  <regex>Failed password for (\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2</regex>
+  <order>soc_user, soc_srcip, soc_srcport</order>
+</decoder>
+
+<decoder name="soc-ssh-failed-invalid">
+  <prematch>Failed password for invalid user </prematch>
+  <regex>Failed password for invalid user (\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2</regex>
+  <order>soc_user, soc_srcip, soc_srcport</order>
+</decoder>
+
+<decoder name="soc-ssh-accepted">
+  <prematch>Accepted </prematch>
+  <regex>Accepted [a-z]+ for (\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2</regex>
+  <order>soc_user, soc_srcip, soc_srcport</order>
+</decoder>
+
+<decoder name="soc-ssh-invalid">
+  <prematch>Invalid user </prematch>
+  <regex>Invalid user (\S+) from ([0-9a-fA-F:.]+) port (\d+)</regex>
+  <order>soc_user, soc_srcip, soc_srcport</order>
+</decoder>
+
+<decoder name="soc-fortigate">
+  <prematch>devname=</prematch>
+  <regex>srcip=(\S+) srcport=(\d+) dstip=(\S+) dstport=(\d+)</regex>
+  <order>soc_srcip, soc_srcport, soc_dstip, soc_dstport</order>
+</decoder>
+
+<decoder name="soc-cisco-asa">
+  <prematch>%ASA-</prematch>
+  <regex>%ASA-(\d)-(\d+):</regex>
+  <order>soc_asa_level, soc_asa_code</order>
+</decoder>
+
+<decoder name="soc-nginx">
+  <prematch>HTTP/</prematch>
+  <regex>^(\S+) \S+ (\S+) .*"\S+ (\S+) HTTP/\S+" (\d{3})</regex>
+  <order>soc_srcip, soc_user, soc_url, soc_status</order>
+</decoder>
+
+<decoder name="soc-nginx-error">
+  <prematch>error</prematch>
+</decoder>
+
+<decoder name="soc-postgresql">
+  <prematch> UTC </prematch>
+  <regex>([0-9]+). (\S+)@(\S+) (\w+):</regex>
+  <order>soc_pid, soc_user, soc_db, soc_level</order>
+</decoder>
+
+<decoder name="soc-mysql">
+  <prematch>ERROR</prematch>
+  <regex>ERROR (.+)</regex>
+  <order>soc_error_detail</order>
+</decoder>
+
+<decoder name="soc-auditd">
+  <prematch>type=</prematch>
+  <regex>type=(\w+) msg=audit.* uid=(\d+)</regex>
+  <order>soc_audit_type, soc_uid</order>
+</decoder>
+
+<decoder name="soc-sudo">
+  <prematch>sudo:</prematch>
+  <regex>sudo: +(\S+) +:.*COMMAND=(.+)</regex>
+  <order>soc_user, soc_command</order>
+</decoder>
+
+<decoder name="soc-useradd">
+  <prematch>new user:</prematch>
+  <regex>new user: name=([A-Za-z0-9._-]+), UID=(\d+)</regex>
+  <order>soc_user, soc_uid</order>
+</decoder>

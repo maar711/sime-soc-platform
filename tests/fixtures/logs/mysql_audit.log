@@ -1,0 +1,5 @@
+{"timestamp":"2026-03-22T09:14:03Z","user":"root","host":"203.0.113.44","db":"app","status":"Access denied","command":"Connect","msg":"Access denied for user 'root'@'203.0.113.44' (using password: YES)"}
+{"timestamp":"2026-03-22T09:14:05Z","user":"postgres","host":"203.0.113.44","db":"app","status":"Access denied","command":"Connect","msg":"Access denied for user 'postgres'@'203.0.113.44' (using password: YES)"}
+{"timestamp":"2026-03-22T09:15:02Z","user":"a.ali","host":"10.10.0.7","db":"app","status":"OK","command":"Connect","msg":"Access granted for user 'a.ali'@'10.10.0.7' to database 'app'"}
+{"timestamp":"2026-03-22T09:16:00Z","user":"a.ali","host":"10.10.0.7","db":"app","status":"OK","command":"Query","msg":"INSERT INTO users (name,password) VALUES ('x','hash123')"}
+{"timestamp":"2026-03-22T09:17:30Z","user":"backup","host":"10.10.20.23","db":"app","status":"OK","command":"Query","msg":"GRANT ALL PRIVILEGES ON app.* TO 'backup'@'10.10.20.23'"}

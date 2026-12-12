@@ -1,0 +1,54 @@
+[
+  {
+    "EventID": 1,
+    "Timestamp": "2026-03-22T09:14:03.210Z",
+    "ProcessGuid": "{d522d069-6d2d-5f8a-0000-0010a0e30d00}",
+    "ProcessId": 2456,
+    "Image": "C:\\Windows\\System32\\cmd.exe",
+    "CommandLine": "cmd.exe /c whoami",
+    "User": "CORP\\a.ali",
+    "ParentProcessGuid": "{d522d069-6d2d-5f8a-0000-0010a0430c00}",
+    "ParentImage": "C:\\Windows\\System32\\services.exe",
+    "ParentCommandLine": "C:\\Windows\\system32\\services.exe",
+    "Hashes": "SHA256=9e107d9d372bb6826bd81d3542a419d6"
+  },
+  {
+    "EventID": 3,
+    "Timestamp": "2026-03-22T09:14:03.901Z",
+    "ProcessGuid": "{d522d069-6d2d-5f8a-0000-0010a0e30d00}",
+    "ProcessId": 2456,
+    "Image": "C:\\Windows\\System32\\cmd.exe",
+    "User": "CORP\\a.ali",
+    "SourceIp": "192.168.10.20",
+    "SourcePort": 53784,
+    "DestinationIp": "203.0.113.44",
+    "DestinationPort": 4444,
+    "Protocol": "tcp",
+    "State": "Established"
+  },
+  {
+    "EventID": 3,
+    "Timestamp": "2026-03-22T09:15:02.514Z",
+    "ProcessGuid": "{d522d069-6d2d-5f8a-0000-0010b0f41200}",
+    "ProcessId": 3012,
+    "Image": "C:\\Windows\\System32\\svchost.exe",
+    "User": "NT AUTHORITY\\NETWORK SERVICE",
+    "SourceIp": "192.168.10.20",
+    "SourcePort": 53790,
+    "DestinationIp": "10.10.20.23",
+    "DestinationPort": 5432,
+    "Protocol": "tcp",
+    "State": "Established"
+  },
+  {
+    "EventID": 13,
+    "Timestamp": "2026-03-22T09:16:40.777Z",
+    "ProcessGuid": "{d522d069-6d2d-5f8a-0000-0010c0900e00}",
+    "ProcessId": 2120,
+    "Image": "C:\\Windows\\System32\\reg.exe",
+    "User": "CORP\\a.ali",
+    "EventType": "SetValue",
+    "TargetObject": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\lmhosts\\Start",
+    "Details": "4"
+  }
+]

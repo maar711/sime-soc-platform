@@ -1,0 +1,3 @@
+2026/03/22 09:14:05 [error] 12345#0: *42 open() "/var/www/html/secrets.txt" failed (2: No such file or directory), client: 203.0.113.44, server: web-01, request: "GET /secrets.txt HTTP/1.1", host: "web-01"
+2026/03/22 09:15:00 [error] 12345#0: *43 connection timed out while connecting to 10.10.20.23:5432, client: 203.0.113.44, server: web-01, upstream: "postgresql://10.10.20.23:5432", host: "web-01"
+2026/03/22 09:17:00 [warn] 12345#0: *44 a client request body is buffered to a temporary file /var/lib/nginx/proxy

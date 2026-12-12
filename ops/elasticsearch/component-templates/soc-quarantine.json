@@ -1,0 +1,64 @@
+/**
+ * مكوّن الأحداث المحجورة — حقول soc-quarantine-* (مستندات فشل التحقق).
+ * dynamic: false — نحفظ الحقول غير المتوقّعة ولا نرفضها:
+ * المستند هنا وصل مرفوضاً أصلاً بسبب حقول/قيم شاذة، فيجب أن يُحفظ كما هو
+ * للتدقيق دون أن يكسر الفهرسة بحقل صراع نوع.
+ */
+{
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-quarantine",
+      "index.number_of_shards": 1,
+      "index.number_of_replicas": 0,
+      "index.refresh_interval": "5s"
+    },
+    "mappings": {
+      "dynamic": "false",
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "event_id": { "type": "keyword" },
+        "event_version": { "type": "keyword" },
+        "ingest_timestamp": { "type": "date" },
+        "processed_at": { "type": "date" },
+        "message": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 8191 } } },
+
+        "quarantine": {
+          "type": "object",
+          "properties": {
+            "reason": { "type": "keyword" },
+            "stage": { "type": "keyword" },
+            "validation_errors": { "type": "keyword" },
+            "original_event": { "type": "object", "enabled": false },
+            "sha256": { "type": "keyword" },
+            "collected_at": { "type": "date" }
+          }
+        },
+
+        "raw_ref": { "type": "keyword" },
+        "collector": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "keyword" },
+            "type": { "type": "keyword" },
+            "version": { "type": "keyword" },
+            "source_type": { "type": "keyword" }
+          }
+        },
+
+        "source_type": { "type": "keyword" },
+        "source_name": { "type": "keyword" },
+        "source_ip": { "type": "ip" },
+        "source_hostname": { "type": "keyword" },
+
+        "tags": { "type": "keyword" },
+        "labels": { "type": "object" },
+        "retry_count": { "type": "integer" },
+        "next_retry_at": { "type": "date" }
+      }
+    }
+  },
+  "_meta": {
+    "description": "الأحداث المحجورة — مستندات فشلت التحقق، تُحفظ كما وصلت، dynamic:false.",
+    "version": 1
+  }
+}

@@ -1,0 +1,138 @@
+/**
+ * مكوّن التنبيه الأوّلي — حقول soc-alerts-* (مخطط ARCHITECTURE §11).
+ * dynamic: strict — أي حقل غير متوقّع = خطأ ظاهر.
+ * "التنبيه الأوّلي" = ناتج مطابقة قاعدة على حدث واحد أو نافذة قصيرة،
+ * بلا ربط بين مصادر — شكله الموحّد هنا هو العقد.
+ */
+{
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-alerts",
+      "index.number_of_shards": 1,
+      "index.number_of_replicas": 0,
+      "index.refresh_interval": "5s"
+    },
+    "mappings": {
+      "dynamic": "strict",
+      "properties": {
+        "alert_id": { "type": "keyword" },
+        "event_id": { "type": "keyword" },
+        "related_event_ids": { "type": "keyword" },
+        "@timestamp": { "type": "date" },
+        "event_version": { "type": "keyword" },
+
+        "rule": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "keyword" },
+            "name": { "type": "keyword" },
+            "level": { "type": "byte" },
+            "groups": { "type": "keyword" },
+            "source_engine": { "type": "keyword" }
+          }
+        },
+
+        "title": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 8191 } } },
+        "description": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 8191 } } },
+
+        "severity": { "type": "keyword" },
+        "severity_score": { "type": "byte" },
+        "risk_score": { "type": "byte" },
+        "status": { "type": "keyword" },
+        "dedup_key": { "type": "keyword", "ignore_above": 2048 },
+        "occurrence_count": { "type": "integer" },
+        "first_seen": { "type": "date" },
+        "last_seen": { "type": "date" },
+
+        "asset": {
+          "type": "object",
+          "properties": {
+            "asset_id": { "type": "keyword" },
+            "name": { "type": "keyword" },
+            "criticality": { "type": "byte" },
+            "environment": { "type": "keyword" }
+          }
+        },
+
+        "assignment": {
+          "type": "object",
+          "properties": {
+            "assignee_id": { "type": "keyword" },
+            "assigned_by": { "type": "keyword" },
+            "assigned_at": { "type": "date" }
+          }
+        },
+
+        "acknowledgement": {
+          "type": "object",
+          "properties": {
+            "by": { "type": "keyword" },
+            "at": { "type": "date" },
+            "comment": { "type": "text" }
+          }
+        },
+
+        "closure": {
+          "type": "object",
+          "properties": {
+            "by": { "type": "keyword" },
+            "at": { "type": "date" },
+            "reason": { "type": "keyword" },
+            "comment": { "type": "text" },
+            "fp_label": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "keyword" },
+                "confidence": { "type": "keyword" }
+              }
+            }
+          }
+        },
+
+        "mitre": {
+          "type": "object",
+          "properties": {
+            "tactic": { "type": "keyword" },
+            "technique": { "type": "keyword" }
+          }
+        },
+
+        "evidence": {
+          "type": "object",
+          "properties": {
+            "raw_refs": { "type": "keyword" },
+            "event_ids": { "type": "keyword" },
+            "count": { "type": "integer" }
+          }
+        },
+
+        "sla": {
+          "type": "object",
+          "properties": {
+            "due_at": { "type": "date" },
+            "breached": { "type": "boolean" }
+          }
+        },
+
+        "notifications_sent": {
+          "type": "object",
+          "properties": {
+            "channel": { "type": "keyword" },
+            "target": { "type": "keyword" },
+            "at": { "type": "date" }
+          }
+        },
+
+        "tags": { "type": "keyword" },
+        "labels": { "type": "object", "dynamic": "true" },
+        "created_at": { "type": "date" },
+        "updated_at": { "type": "date" },
+        "message": { "type": "text" }
+      }
+    }
+  },
+  "_meta": {
+    "description": "التنبيه الأوّلي — مخطط §11، dynamic:strict.",
+    "version": 1
+  }
+}

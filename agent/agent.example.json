@@ -1,0 +1,75 @@
+{
+  "server_url": "auto",
+  "token": "",
+  "agent_id": "sime-lab-pc-01",
+  "hostname": "",
+  "state_dir": "/var/lib/sime-agent",
+  "poll_interval_seconds": 5,
+  "batch_size": 50,
+  "heartbeat_interval_seconds": 60,
+  "keepalive_interval_seconds": 300,
+  "request_timeout_seconds": 90,
+  "verify_tls": true,
+  "log_level": "INFO",
+  "windows": {
+    "enabled": true,
+    "channels": [
+      "Security",
+      "System",
+      "Application",
+      "Microsoft-Windows-Sysmon/Operational",
+      "Microsoft-Windows-PowerShell/Operational",
+      "Microsoft-Windows-Windows Defender/Operational",
+      "Microsoft-Windows-TaskScheduler/Operational",
+      "Microsoft-Windows-WMI-Activity/Operational"
+    ],
+    "channel_source_types": {
+      "Microsoft-Windows-DNS-Server/Audit": "dns",
+      "Microsoft-Windows-DNS-Server/Operational": "dns",
+      "Microsoft-Windows-DHCP-Server/Operational": "dhcp",
+      "Microsoft-Windows-DHCP-Server/Admin": "dhcp",
+      "Microsoft-Windows-RemoteAccess/Operational": "vpn",
+      "Microsoft-Windows-VPN/Operational": "vpn"
+    },
+    "initial_lookback_hours": 24
+  },
+  "journald": {
+    "enabled": true,
+    "units": [],
+    "initial_lookback_minutes": 60,
+    "decode": true
+  },
+  "fim": {
+    "enabled": true,
+    "paths": ["/etc", "/usr/bin", "/usr/sbin", "/bin", "/sbin"],
+    "interval_seconds": 300,
+    "max_file_size_bytes": 10000000,
+    "max_files_per_scan": 5000
+  },
+  "files": [
+    {
+      "path": "/var/log/auth.log",
+      "source_type": "linux",
+      "source_name": "auth",
+      "original_format": "plain",
+      "start_at": "end",
+      "decode": true
+    },
+    {
+      "path": "/var/log/nginx/access.log",
+      "source_type": "web_server",
+      "source_name": "nginx_access",
+      "original_format": "plain",
+      "start_at": "end",
+      "decode": true
+    },
+    {
+      "path": "/opt/myapp/logs/app.log",
+      "source_type": "application",
+      "source_name": "myapp",
+      "original_format": "plain",
+      "start_at": "beginning",
+      "decode": true
+    }
+  ]
+}

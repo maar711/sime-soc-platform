@@ -1,0 +1,715 @@
+# ═══════════════════════════════════════════════════════════════════
+# منصة المراقبة الأمنية وإدارة السجلات المركزية — تنسيق خدمات Docker
+# ═══════════════════════════════════════════════════════════════════
+#
+# ⚠️  اقرأ هذا أولاً: ملف المتغيّرات في جذر المستودع لا بجانب هذا الملف.
+#     لذلك يجب تمريره صراحةً — وإلا فشل التشغيل برسالة تشرح المطلوب:
+#
+#         docker compose --env-file ../.env --profile core --profile app up -d
+#
+#     السبب: Compose يقرأ .env تلقائياً من مجلد هذا الملف فقط، ووضع نسخة
+#     ثانية هنا يعني نسختين تتباعدان. فاخترنا ملفاً واحداً وإمراراً صريحاً،
+#     ومعه حارس `:?` على كلمة سر PostgreSQL يمنع التشغيل الصامت بقيم افتراضية.
+#
+# ─── البروفايلات (التشغيل المُركَّب) ────────────────────────────────
+#   core        postgres + redis + elasticsearch        الأساس — دائماً
+#   app         api + frontend                          التطبيق
+#   security    wazuh-manager                           الفك والقواعد
+#   collectors  syslog-ng + filebeat                    استقبال السجلات
+#   optional    kibana                                  تحقيق نصي فقط
+#   wazuh-dashboard  wazuh-indexer + dashboard          إدارة Wazuh مستقلة
+#
+# ─── أوامر التشغيل والإطفاء ────────────────────────────────────────
+#   الأساس + التطبيق:
+#     docker compose --env-file ../.env --profile core --profile app up -d
+#   العرض الكامل (بلا Kibana):
+#     docker compose --env-file ../.env --profile core --profile app \
+#                    --profile security --profile collectors up -d
+#   الإطفاء (البيانات تبقى):
+#     docker compose --env-file ../.env --profile core --profile app \
+#                    --profile security --profile collectors down
+#   بيئة نظيفة تماماً (يمسح كل البيانات):
+#     docker compose --env-file ../.env --profile core --profile app \
+#                    --profile security --profile collectors down -v
+#   جدول المنافذ الكامل: docker/PORTS.md
+# ═══════════════════════════════════════════════════════════════════
+
+name: soc-platform
+
+# ─── المشتركات ──────────────────────────────────────────────────────
+# NOTE: كل خدمة تضيف `logging: {<<: *default-logging}`她自己
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"     # سجلات الحاويات ليست سجلات المنصة —
+    max-file: "3"       # تُحدَّد بسقف حتى لا تلتهم القرص
+
+# إعادة التشغيل الآمنة: unless-stopped يعيد الخدمة بعد انقطاع الكهرباء أو
+# إعادة تشغيل Docker، ولا يعيدها إذا أوقفتها أنت يدوياً — فالإيقاف اليدوي
+# قرار لا يُنقَض. ملاحظة مهمة: depends_on لا يُحترم بعد إعادة التشغيل، لذا
+# يجب أن تتحمّل كل خدمة إقلاع رفيقها متأخراً — والـ API مُصمَّم لذلك.
+x-restart: &default-restart
+  restart: unless-stopped
+
+# مهلة الإطفاء: Elasticsearch و PostgreSQL يحتاجان وقتاً للإغلاق الآمن
+# (تفريغ الذاكرة إلى القرص). القيمة الافتراضية 10 ثوانٍ تقتل العملية قتلاً.
+x-stop-grace: &stop-grace-60
+  stop_grace_period: 60s
+
+# حقن متغيّرات التطبيق داخل الحاوية.
+# الشكل البسيط (قائمة نصوص) لا الشكل الكائني {path, required} — لأن الأخير
+# يحتاج Compose 2.24+ ولا مبرّر له هنا بعد أن صار --env-file إلزامياً.
+# ويُطبَّق على الـ API وحده: بقية الخدمات تأخذ ما تحتاجه صراحةً في environment.
+x-env-file: &app-env
+  env_file:
+    - ../.env
+
+services:
+
+  # ═════════════════════════════════════════════════════════════════
+  # البروفايل: core — طبقة التخزين والحالة
+  # ═════════════════════════════════════════════════════════════════
+
+  # ═════════════════════════════════════════════════════════════════
+  # ملاحظة: لا خدمة postgres هنا — تُستخدم قاعدة PostgreSQL المحلية على
+  # المضيف (المنفذ 5432). يصل إليها الـ API عبر host.docker.internal.
+  # معلومات: POSTGRES_HOST/POSTGRES_PORT/POSTGRES_USER/POSTGRES_PASSWORD
+  # من .env — تُمرَّر في service `api`.
+
+  redis:
+    logging:
+      <<: *default-logging
+    <<: [*default-restart, *stop-grace-60]
+    profiles: ["core", "app"]
+    image: redis:7-alpine
+    container_name: soc-redis
+    # appendonly: إلزامي — Redis يحمل طابور المعالجة ونبضات المُجمِّعات
+    # ونافذة إزالة تكرار التنبيهات. فقدانها عند إعادة التشغيل = فقدان حالة.
+    # noeviction: عند امتلاء الذاكرة يفشل الكتابة بدل أن يطرد مفاتيح بصمت —
+    # طرد حدث أمني من الطابور أسوأ من إظهار خطأ صريح.
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --maxmemory 512mb
+      --maxmemory-policy noeviction
+    volumes:
+      - redis-data:/data
+    ports:
+      - "${SOC_BIND_ADDR:-127.0.0.1}:${HOST_REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      - soc-backend
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  elasticsearch:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["core", "app"]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    container_name: soc-elasticsearch
+    # مهلة إطفاء أطول: Elasticsearch يفرّغ الفهارس من الذاكرة عند الإغلاق،
+    # وقتلها قبل ذلك تعني إعادة تشغيل بحالة شاردات غير نظيفة.
+    stop_grace_period: 120s
+    environment:
+      cluster.name: soc-platform
+      node.name: soc-es-01
+      # عقدة واحدة — مناسب للتطوير والمناقشة، ولا يصلح للإنتاج (لا تكرار).
+      discovery.type: single-node
+
+      # ⚠️  تحذير أمني مقصود وموثَّق: تعطيل المصادقة مقبول في التطوير
+      #     المحلي فقط لأن المنفذ مربوط بـ 127.0.0.1. قبل أي نشر حقيقي:
+      #     فعّل xpack.security + TLS + حساب محدود الصلاحية للتطبيق
+      #     (لا حساب elastic). التفاصيل في docker/README.md.
+      xpack.security.enabled: "false"
+
+      # ─── مناسب لشبكة داخلية معزولة بلا إنترنت ────────────────────
+      # soc-backend معزولة (internal: true) فلا وصول للإنترنت. بدون هذين
+      # السطرين يحاول Elasticsearch تنزيل قواعد GeoIP وإرسال تتبّع، فيفشل
+      # بصمت ويغرق السجلات بأخطاء اتصال لا معنى لها.
+      ingest.geoip.downloader.enabled: "false"
+      xpack.monitoring.collection.enabled: "false"
+
+      # ─── حماية من الفهارس العرضية ─────────────────────────────────
+      # بدونها، خطأ مطبعي في اسم فهرس يُنشئ فهرساً جديداً بصمت فيتشتّت
+      # البحث. القائمة مقيّدة: فهارسنا + فهارس Kibana + رفض ما عداها.
+      action.auto_create_index: "+.kibana*,+soc-*,-*"
+
+      # الذاكرة: نصف حصة الحاوية — القاعدة الثابتة لـ Elasticsearch
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+      bootstrap.memory_lock: "true"
+    ulimits:
+      # مطلوب لأن memory_lock يمنع تجريف ذاكرة الـ JVM إلى القرص
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    ports:
+      - "${SOC_BIND_ADDR:-127.0.0.1}:${HOST_ELASTICSEARCH_PORT:-9200}:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks:
+      - soc-backend
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  # ═════════════════════════════════════════════════════════════════
+  # البروفايل: app — خدمة الـ API والواجهة
+  # ═════════════════════════════════════════════════════════════════
+
+  api:
+    logging:
+      <<: *default-logging
+    <<: *app-env
+    profiles: ["app"]
+    image: ghcr.io/maar711/sime-soc-platform-backend:${SIME_IMAGE_TAG:-latest}
+    build:
+      # سياق البناء = جذر المستودع، لأن الصورة تحتاج المجلدات التصريحية
+      # (normalization/, authentication/, assets/, schemas/, database/)
+      # وهي خارج backend/
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: soc-api
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # init: يعالج الإشارات ويُخلي العمليات اليتيمة — إطفاء آمن لـ uvicorn
+    init: true
+    depends_on:
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        # Elasticsearch يبدأ متأخراً (~60 ثانية). الانتظار المطلق يُبطئ كل
+        # تشغيل، لذا ننتظر بدء الخدمة فقط — والـ API يقلع ويتعامل مع تأخّر
+        # الجاهزية بنفسه ويُبلّغ عنه بصدق في /api/v1/system/health.
+        condition: service_started
+    environment:
+      # PostgreSQL المحلي على المضيف — ليست حاوية. تُمرَّر بيانات الاعتماد
+      # من .env عبر env_file، والعنوان هنا صراحةً لأن .env يحمل localhost
+      # (لا يصلح داخل Docker) — نضع القيمة النهائية مباشرة.
+      POSTGRES_HOST: host.docker.internal
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      WAZUH_API_URL: https://wazuh.manager:55000
+      WAZUH_ARCHIVE_PATH: /var/ossec/logs/archives/archives.json
+      WAZUH_ARCHIVE_CURSOR_PATH: /var/lib/sime-wazuh-bridge/archives.cursor
+      # بيانات الاتصال من .env — env_file يمررها تلقائياً:
+      POSTGRES_DB: ${POSTGRES_DB:-soc_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123}
+      # SOC_SECRET_KEY لا يُكتب هنا — يأتي من .env عبر env_file، وحارس
+      # الإنتاج في core/config.py يرفض قيمة التطوير عند SOC_ENV=production.
+    ports:
+      # للتطوير فقط: المتصفح يحتاج الوصول المباشر عند تشغيل Vite محلياً.
+      # في وضع Docker الكامل تمرّ كل الطلبات عبر Nginx فلا حاجة لهذا المنفذ.
+      - "${SOC_BIND_ADDR:-127.0.0.1}:${HOST_API_PORT:-8000}:8000"
+    volumes:
+      # تثبيت المجلدات التصريحية للقراءة أثناء التطوير — يظهر أي تعديل على
+      # مواصفات التطبيع أو سياسات RBAC أو عقد المخطط دون إعادة بناء الصورة.
+      - ../normalization:/app/normalization:ro
+      - ../authentication:/app/authentication:ro
+      - ../assets:/app/assets:ro
+      - ../schemas:/app/schemas:ro
+      - ../database:/app/database:ro
+      # نسخ التقارير الاحتياطية المحفوظة من الواجهة — تبقى على المضيف.
+      - ../backups:/app/backups
+      - wazuh-logs:/var/ossec/logs:ro
+      - wazuh-bridge-state:/var/lib/sime-wazuh-bridge
+    # healthcheck معرَّف داخل backend/Dockerfile — لا يُكرَّر هنا، لأن
+    # نسختين من نفس الفحص تتباعدان عند أول تعديل.
+    networks:
+      - soc-frontend
+      - soc-backend
+      - soc-ingest
+    # الوصول إلى PostgreSQL المحلي: حاوية Docker تصل للمضيف عبر
+    # host.docker.internal — UCSS soc-frontend غير معزولة تسمح بذلك.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  # ═════════════════════════════════════════════════════════════════
+  # Agent ingest — PUBLIC surface for endpoint agents only
+  # ═════════════════════════════════════════════════════════════════
+  # The admin API on :8000 stays bound to SOC_BIND_ADDR (loopback by default).
+  # Agents need a reachable endpoint, but exposing the admin API to the LAN
+  # would expose users/roles/audit/reports too. This service mounts only
+  # /api/v1/ingest/agent/* and a health probe, and is published on the same
+  # interface already used for syslog ingestion.
+  agent-ingest:
+    logging:
+      <<: *default-logging
+    <<: *app-env
+    profiles: ["app"]
+    image: ghcr.io/maar711/sime-soc-platform-backend:${SIME_IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: soc-agent-ingest
+    restart: unless-stopped
+    stop_grace_period: 30s
+    init: true
+    depends_on:
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_started
+    command: ["uvicorn", "app.agent_ingest_app:app", "--host", "0.0.0.0", "--port", "8081"]
+    environment:
+      POSTGRES_HOST: host.docker.internal
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      POSTGRES_DB: ${POSTGRES_DB:-soc_platform}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-123}
+    ports:
+      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${HOST_AGENT_INGEST_PORT:-8081}:8081"
+    volumes:
+      - ../normalization:/app/normalization:ro
+      - ../schemas:/app/schemas:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      # Same host-access pattern as `api`: soc-frontend is the only
+      # non-internal network, so it is what makes host.docker.internal:5432
+      # reachable on Docker Desktop. Without it, heartbeats/batches fail
+      # while /healthz still looks healthy.
+      - soc-frontend
+      - soc-ingest
+      - soc-backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  frontend:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["app"]
+    image: ghcr.io/maar711/sime-soc-platform-frontend:${SIME_IMAGE_TAG:-latest}
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        # مسار نسبي: Nginx يمرّر /api إلى خدمة api عبر DNS الداخلي
+        VITE_API_BASE_URL: /api/v1
+    container_name: soc-frontend
+    depends_on:
+      api:
+        # ليس مجرد ترتيب إقلاع: Nginx يُحلّ اسم `api` عند الإقلاع، وإن لم
+        # يكن موجوداً يرفض Nginx العمل أصلاً. لذا ننتظر جاهزية الـ API فعلاً.
+        condition: service_healthy
+    ports:
+      - "${SOC_BIND_ADDR:-127.0.0.1}:${HOST_FRONTEND_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - soc-frontend
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ═════════════════════════════════════════════════════════════════
+  # البروفايل: security — محرّك الفك والتحليل وتوليد التنبيه الأوّلي
+  # ═════════════════════════════════════════════════════════════════
+
+  wazuh-manager:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["security"]
+    image: wazuh/wazuh-manager:4.9.2
+    container_name: soc-wazuh-manager
+    hostname: wazuh.manager
+    stop_grace_period: 60s
+    depends_on:
+      wazuh-certs-permissions:
+        condition: service_completed_successfully
+    environment:
+      # عند تفعيل بروفايل wazuh-dashboard تُشحن التنبيهات إلى فهرس Wazuh
+      # المنفصل؛ وتبقى هذه القيمة فارغة في التشغيل المعتاد.
+      INDEXER_URL: ${WAZUH_INDEXER_URL:-}
+      INDEXER_USERNAME: admin
+      INDEXER_PASSWORD: ${WAZUH_INDEXER_PASSWORD:-}
+      FILEBEAT_SSL_VERIFICATION_MODE: full
+      SSL_CERTIFICATE_AUTHORITIES: /etc/wazuh-certs/root-ca-manager.pem
+      SSL_CERTIFICATE: /etc/wazuh-certs/wazuh.manager.pem
+      SSL_KEY: /etc/wazuh-certs/wazuh.manager-key.pem
+      API_USERNAME: ${WAZUH_API_USER:-wazuh-wui}
+      API_PASSWORD: ${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in the ignored .env file}
+    ports:
+      # 1514: استقبال الوكلاء (مشفَّر بمفتاح كل وكيل) — يجب أن يراه الوكلاء
+      # على أجهزة أخرى، لذا يُنشر على كل الواجهات.
+      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:1514:1514"
+      # 1515: تسجيل الوكلاء الجدد — يُفتح عند التسجيل فقط ثم يُغلق.
+      # مربوط بالمضيف لأن التسجيل عملية إدارية لا تحتاج الشبكة.
+      # Agent enrollment from the isolated VM network is allowed explicitly;
+      # SOC_INGEST_BIND_ADDR should remain VMnet8/LAN-only, never 0.0.0.0
+      # in production.
+      - "0.0.0.0:1515:1515"
+      # 55000: واجهة Wazuh البرمجية (قراءة فقط من تطبيقنا). التطبيق يصل
+      # عبر soc-backend لا عبر هذا المنفذ — فهو للمعاينة اليدوية فقط.
+      - "${SOC_BIND_ADDR:-127.0.0.1}:${HOST_WAZUH_API_PORT:-55000}:55000"
+      # ⚠️ لا ننشر 514/udp هنا عن قصد. Syslog ملك syslog-ng في هذا المشروع
+      #    (المعمارية §14.2)، وكلاهما لا يستطيع ربط المنفذ نفسه على المضيف.
+      #    تشغيلهما معاً كان يفشل إقلاع أحدهما. مسار واحد لكل مصدر.
+    volumes:
+      - ./wazuh/etc:/wazuh-config-mount/etc:ro
+      - wazuh-etc:/var/ossec/etc
+      - wazuh-api-configuration:/var/ossec/api/configuration
+      - wazuh-queue:/var/ossec/queue
+      - wazuh-certs:/etc/wazuh-certs:ro
+      # ★ هذه التثبيتات هي ما يمنح rules/ و parsers/ وظيفة حقيقية
+      - ../rules:/var/ossec/etc/rules:ro
+      # لا تُثبّت rules/lists فوق /var/ossec/etc/lists: Wazuh يملأ هذا
+      # المجلد من data_tmp عند أول تشغيل، والتركيب فوقه يحجب قوائم CDB
+      # الافتراضية (مثل قوائم AWS) فتُعطَّل قواعد مدمجة بصمت. القائمة
+      # الافتراضية audit-keys موجودة داخل الـ volume وهي قابلة للكتابة.
+      - ../parsers/decoders:/var/ossec/etc/decoders:ro
+      # Centralized agent configuration. Mounted writable because remoted
+      # writes merged.mg into each group directory. The installer assigns the
+      # agent to one of these groups (windows/linux/web).
+      - ../collectors/wazuh-agent/agent-groups/windows:/var/ossec/etc/shared/windows
+      - ../collectors/wazuh-agent/agent-groups/linux:/var/ossec/etc/shared/linux
+      - ../collectors/wazuh-agent/agent-groups/web:/var/ossec/etc/shared/web
+      - wazuh-data:/var/ossec/data
+      - wazuh-logs:/var/ossec/logs
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'status=$$(/var/ossec/bin/wazuh-control status 2>&1 || true); for daemon in analysisd remoted authd apid modulesd logcollector; do echo "$$status" | grep -q "wazuh-$$daemon is running" || exit 1; done'
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # Wazuh يقلع ببطء (يُشغّل عدة عمليات داخلية) — مهلة سخية تمنع
+      # إعلانه فاشلاً وهو ما زال يقلع
+      start_period: 120s
+    networks:
+      soc-backend:
+        aliases:
+          - wazuh.manager
+      soc-ingest: {}
+      soc-ingress: {}
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  # ═════════════════════════════════════════════════════════════════
+  # البروفايل: collectors — استقبال السجلات من المصادر غير الوكيلية
+  # ═════════════════════════════════════════════════════════════════
+
+  syslog-ng:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["collectors"]
+    # إن لم يوجد الوسم 4.8.1 في السجل، استخدم 4.8 أو latest — تحقّق عند
+    # أول تشغيل عبر: docker compose pull syslog-ng
+    image: balabit/syslog-ng:4.8.3
+    container_name: soc-syslog-ng
+    volumes:
+      - ../collectors/syslog-ng/syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf:ro
+      - ../collectors/syslog-ng/conf.d:/etc/syslog-ng/conf.d:ro
+      # ملفات السجلات المستلمة — يقرأها Filebeat بعد ذلك
+      - syslog-data:/var/log/remote
+    ports:
+      # منافذ الاستقبال الثلاثة تُنشر على كل الواجهات: الأجهزة الحقيقية
+      # (راوتر، جدار، سيرفر) هي التي تتصل بها، لا العكس.
+      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${SYSLOG_UDP_PORT:-514}:514/udp"
+      - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${SYSLOG_TCP_PORT:-601}:601/tcp"
+      # ⚠️ 6514/TLS معطَّل حتى تُفعَّل مصادر TLS في syslog-ng.conf — وهي
+      #    معلَّقة هناك لأن تشغيل TLS بلا شهادة يمنع syslog-ng من الإقلاع.
+      #    نشر منفذ لا يستمع عليه شيء أسوأ من عدم نشره: يبدو متاحاً ويرفض
+      #    الاتصال. يُفعَّل السطران معاً في المرحلة 1.
+      # - "${SOC_INGEST_BIND_ADDR:-0.0.0.0}:${SYSLOG_TLS_PORT:-6514}:6514/tcp"
+    healthcheck:
+      # syslog-ng-ctl يتحدث مع العملية عبر مقبس التحكم الداخلي: إن ردّ فالعملية
+      # حيّة والإعداد حُمِّل بنجاح. وهو استعلام من داخل syslog-ng نفسه — لا
+      # نعتمد على وجود أدوات خارجية في الصورة.
+      test: ["CMD-SHELL", "syslog-ng-ctl stats >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - soc-ingest
+      - soc-ingress
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  filebeat:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["collectors"]
+    image: docker.elastic.co/beats/filebeat:8.17.0
+    container_name: soc-filebeat
+    user: root   # قراءة ملفات السجلات التي يملكها syslog-ng
+    command: ["-c", "/tmp/filebeat.yml", "--strict.perms=false", "-e"]
+    stop_grace_period: 30s
+    volumes:
+      - ../collectors/filebeat/filebeat.yml:/tmp/filebeat.yml:ro
+      # قراءة ملفات السجل المستلمة من syslog-ng
+      - syslog-data:/var/log/remote:ro
+      # ⚠️ قراءة سجلات مضيف Linux (‎/var/log‎) معطَّلة عن قصد:
+      #    على Windows/Docker Desktop يشير هذا المسار إلى نظام WSL2 الداخلي
+      #    لا إلى جهازك، فيُنتج سجلات لا علاقة لها بالمراقبة — ومصدر سجل
+      #    خاطئ أسوأ من غياب مصدر. تُفعَّل في المرحلة 1 على مضيف Linux،
+      #    أو تُستبدل بمصدر سجلات حقيقي وقتها.
+      # - /var/log:/host/var/log:ro
+    depends_on:
+      syslog-ng:
+        condition: service_started
+    # لا healthcheck: Filebeat لا يوفّر نقطة فحص، ويعمل في المقدمة — فإن
+    # مات خرجت الحاوية وأعادها restart تلقائياً. فحص شكلي هنا ضجيج لا قيمة.
+    networks:
+      - soc-ingest
+      - soc-backend   # يحتاج الوصول إلى Elasticsearch
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  # ═════════════════════════════════════════════════════════════════
+  # البروفايل: wazuh-dashboard — واجهة Wazuh مع فهرس مستقل
+  # ═════════════════════════════════════════════════════════════════
+
+  wazuh-certs-generator:
+    profiles: ["wazuh-dashboard"]
+    image: wazuh/wazuh-certs-generator:0.0.2
+    hostname: wazuh-certs-generator
+    restart: "no"
+    volumes:
+      - wazuh-certs:/certificates
+      - ./wazuh/certs.yml:/config/certs.yml:ro
+
+  # مولّد Wazuh يجعل جذر المجلد 500؛ نسمح بالعبور فقط ليقرأه المستخدم غير الجذر.
+  wazuh-certs-permissions:
+    profiles: ["security", "wazuh-dashboard"]
+    image: wazuh/wazuh-certs-generator:0.0.2
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chmod 555 /certificates"]
+    restart: "no"
+    volumes:
+      - wazuh-certs:/certificates
+
+  wazuh-indexer:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["wazuh-dashboard"]
+    image: wazuh/wazuh-indexer:4.9.2
+    container_name: soc-wazuh-indexer
+    hostname: wazuh.indexer
+    depends_on:
+      wazuh-certs-permissions:
+        condition: service_completed_successfully
+    environment:
+      OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g"
+      WAZUH_INDEXER_PASSWORD: ${WAZUH_INDEXER_PASSWORD:-}
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - wazuh-indexer-data:/var/lib/wazuh-indexer
+      - wazuh-certs:/usr/share/wazuh-indexer/certs:ro
+      - ./wazuh/indexer/wazuh.indexer.yml:/usr/share/wazuh-indexer/opensearch.yml:ro
+      - ./wazuh/generated/internal_users.yml:/usr/share/wazuh-indexer/opensearch-security/internal_users.yml:ro
+    ports:
+      # واجهة Indexer إدارية — محلية فقط افتراضياً، ومنفذ مختلف عن
+      # Elasticsearch (9200) لتجنّب التعارض على المضيف.
+      - "${WAZUH_INDEXER_BIND_ADDR:-127.0.0.1}:${HOST_WAZUH_INDEXER_PORT:-9201}:9200"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -kfsS -u "admin:$$WAZUH_INDEXER_PASSWORD" https://localhost:9200/_cluster/health | grep -Eq "\"status\":\"(green|yellow)\""'
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    networks:
+      soc-backend:
+        aliases:
+          - wazuh.indexer
+      # soc-backend internal:true, فلا يمكن نشر منفذ إلى المضيف عبره.
+      # وصل الشبكة بواجهة غير داخلية ليصبح 127.0.0.1:9201 قابلاً للنشر.
+      soc-frontend: {}
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  wazuh-dashboard:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["wazuh-dashboard"]
+    image: wazuh/wazuh-dashboard:4.9.2
+    container_name: soc-wazuh-dashboard
+    hostname: wazuh.dashboard
+    environment:
+      INDEXER_USERNAME: admin
+      INDEXER_PASSWORD: ${WAZUH_INDEXER_PASSWORD:-}
+      WAZUH_API_URL: https://wazuh.manager
+      DASHBOARD_USERNAME: kibanaserver
+      DASHBOARD_PASSWORD: ${WAZUH_DASHBOARD_SERVICE_PASSWORD:-}
+      API_USERNAME: ${WAZUH_API_USER:-wazuh-wui}
+      API_PASSWORD: ${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in the ignored .env file}
+    ports:
+      # Wazuh Dashboard إداري: افتراضياً محلي فقط. لعرضه من جهاز آخر على
+      # الشبكة اضبط WAZUH_DASHBOARD_BIND_ADDR=0.0.0.0 مع تأمين كلمة المرور
+      # وقصر الوصول عليه بجدار ناري — لا تغيّر SOC_BIND_ADDR العام.
+      - "${WAZUH_DASHBOARD_BIND_ADDR:-127.0.0.1}:${HOST_WAZUH_DASHBOARD_PORT:-5602}:5601"
+    volumes:
+      - wazuh-certs:/usr/share/wazuh-dashboard/certs:ro
+      - ./wazuh/dashboard/opensearch_dashboards.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml:ro
+      - ./wazuh/generated/wazuh.yml:/usr/share/wazuh-dashboard/data/wazuh/config/wazuh.yml
+      - wazuh-dashboard-config:/usr/share/wazuh-dashboard/data/wazuh/config
+      - wazuh-dashboard-custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom
+    depends_on:
+      wazuh-indexer:
+        condition: service_healthy
+      wazuh-manager:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -kfsS -u "$$INDEXER_USERNAME:$$INDEXER_PASSWORD" https://localhost:5601/api/status | grep -Eq "overall[^}]*state[^}]*green"'
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    networks:
+      - soc-backend
+      - soc-frontend
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  # ═════════════════════════════════════════════════════════════════
+  # البروفايل: optional — أدوات تحقيق إضافية (غير مطلوبة للتشغيل)
+  # ═════════════════════════════════════════════════════════════════
+
+  kibana:
+    logging:
+      <<: *default-logging
+    <<: *default-restart
+    profiles: ["optional"]
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    container_name: soc-kibana
+    stop_grace_period: 30s
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "${SOC_BIND_ADDR:-127.0.0.1}:${HOST_KIBANA_PORT:-5601}:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      # Kibana 8 يستغرق وقتاً لبناء فهارس الحالة الداخلية — المهلة سخية
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    networks:
+      - soc-backend
+      - soc-frontend
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+# ═══════════════════════════════════════════════════════════════════
+# الشبكات — عزل مقصود بثلاث طبقات
+# ═══════════════════════════════════════════════════════════════════
+networks:
+  # الواجهة: Nginx والـ API. الشبكة الوحيدة المتصلة بالعالم — لكي يصلها
+  # المتصفح. لا خدمة تخزين تنتمي إليها.
+  #
+  # ⚠️  ثمن مقصود: الـ API أيضاً عضو فيها (لازم، لأن Nginx يصل إليه عبرها)،
+  #     فهو يرث منفذ الخروج إلى الإنترنت. لا يحتاجه الآن. في الإنتاج يُعالَج
+  #     بفصل شبكة الوسيط عن شبكة الواجهة، أو بسياسة خروج صريحة (egress).
+  #     سجّلناه هنا بدل إخفائه: في المناقشة، معرفة الثمن جزء من القرار.
+  soc-frontend:
+    name: soc-frontend
+    driver: bridge
+
+  # الطبقة الداخلية: التخزين ومحرّك التحليل.
+  # internal: true يمنع منفذ الخروج، فلا تصل أي خدمة فيها بالإنترنت —
+  # وهذا مقصود: لا قاعدة أحداث أمنية تتصل بالخارج.
+  soc-backend:
+    name: soc-backend
+    driver: bridge
+    internal: true
+
+  # التجميع الداخلي: Filebeat والجسر إلى التخزين، بلا اتصال خارجي.
+  soc-ingest:
+    name: soc-ingest
+    driver: bridge
+    internal: true
+
+  # واجهة استقبال فقط للخدمات التي تنشر منافذ للمصادر الخارجية.
+  # لا تربط Filebeat هنا حتى لا يحصل مسار الشحن على اتصال إنترنت غير لازم.
+  soc-ingress:
+    name: soc-ingress
+    driver: bridge
+
+# ═══════════════════════════════════════════════════════════════════
+# التخزين الدائم — الحالة تبقى بعد إطفاء الحاويات
+# ═══════════════════════════════════════════════════════════════════
+volumes:
+  pg-data:       # PostgreSQL — البيانات الوصفية (مستخدمون، أصول، تنبيهات)
+  redis-data:    # Redis — الطابور والنبضات (appendonly)
+  es-data:       # Elasticsearch — السجل الخام والأحداث الموحّدة
+  wazuh-data:    # Wazuh — حالة Manager وقواعد محمّلة
+  wazuh-logs:    # Wazuh — alerts.json المصدر الذي يقرأه Filebeat
+  wazuh-bridge-state: # مؤشّر آخر حدث محفوظ من أرشيف Wazuh إلى SIME
+  wazuh-etc:     # إعداد Manager، يُهيّأ من docker/wazuh/etc/ossec.conf
+  wazuh-api-configuration: # إعداد API الذي يهيّئه Wazuh داخل الحاوية
+  wazuh-queue:   # طوابير المعالجة والجلسات الداخلية لـ Wazuh
+  syslog-data:   # ملفات السجل الخام المستقبَلة من syslog-ng
+  wazuh-certs:   # شهادات TLS المولّدة لـ Wazuh Indexer وDashboard
+  wazuh-indexer-data:
+  wazuh-dashboard-config:
+  wazuh-dashboard-custom:
+

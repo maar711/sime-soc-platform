@@ -1,0 +1,4 @@
+25-Nov-2026 21:05:00.123 client 192.168.101.50#53211 (example.com): query: example.com IN A + (192.168.101.1)
+25-Nov-2026 21:05:01.200 client 192.168.101.50#53212 (bad.example): query failed (SERVFAIL) resolving 'bad.example/A/IN': 8.8.8.8#53
+25-Nov-2026 21:05:02.300 client 192.168.101.51#53533 (www.soc.local): query: www.soc.local IN AAAA + (192.168.101.1)
+25-Nov-2026 21:05:03.400 client 192.168.101.52#53644 (missing.soc.local): query failed (NXDOMAIN) resolving 'missing.soc.local/A/IN'

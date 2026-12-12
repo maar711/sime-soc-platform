@@ -1,0 +1,106 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات Linux (sshd / auth / sudo / auditd) → ECS — المرحلة 3 / المهمة 31
+# ─────────────────────────────────────────────────────────────────────────
+# يعمل على سطر النص الخام. يُستخرج بالمطابقة المنتظمة (regex).
+# ─────────────────────────────────────────────────────────────────────────
+patterns:
+  # sshd: فشل دخول لمستخدم غير موجود — brute force
+  - name: ssh_failed_invalid_user
+    regex: 'sshd\[\d+\]: Failed password for invalid user (\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2'
+    event:
+      category: [authentication]
+      type: [start, denied]
+      action: authentication_failure
+      outcome: failure
+      severity: 8
+    captures:
+      user.name: 1
+      source.ip: 2
+      source.port: 3
+
+  # sshd: فشل دخول لمستخدم موجود
+  - name: ssh_failed_user
+    regex: 'sshd\[\d+\]: Failed password for (\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2'
+    event:
+      category: [authentication]
+      type: [start, denied]
+      action: authentication_failure
+      outcome: failure
+      severity: 7
+    captures:
+      user.name: 1
+      source.ip: 2
+      source.port: 3
+
+  # sshd: دخول ناجح
+  - name: ssh_accepted
+    regex: 'sshd\[\d+\]: Accepted password for (\S+) from ([0-9a-fA-F:.]+) port (\d+) ssh2'
+    event:
+      category: [authentication]
+      type: [start, allowed]
+      action: logon_success
+      outcome: success
+      severity: 4
+    captures:
+      user.name: 1
+      source.ip: 2
+      source.port: 3
+
+  # sudo: تنفيذ أمر بصلاحيات مرتفعة
+  - name: sudo_command
+    regex: 'sudo:\s+(\S+)\s+:.*COMMAND=(.+)'
+    event:
+      category: [process]
+      type: [info, allowed]
+      action: command_executed
+      outcome: success
+      severity: 6
+    captures:
+      user.name: 1
+      process.command_line: 2
+
+  # useradd: إنشاء مستخدم جديد (مثير للانتباه)
+  - name: user_add
+    regex: 'useradd\[\d+\]: new user: name=(\S+), UID=(\d+)'
+    event:
+      category: [account]
+      type: [creation, allowed]
+      action: user_account_created
+      outcome: success
+      severity: 9
+    captures:
+      user.name: 1
+      user.id: 2
+
+  # auditd: فشل syscall (مثل رفض وصول)
+  - name: auditd_syscall_failure
+    regex: 'type=SYSCALL msg=audit\([^)]+\):.*pid=(\d+).*uid=(\d+).*comm="(\S+)".*exe="(\S+)".*success=no'
+    event:
+      category: [process, attempted_privilege]
+      type: [denied]
+      action: syscall_denied
+      outcome: failure
+      severity: 7
+    captures:
+      process.pid: 1
+      user.id: 2
+      process.name: 3
+      process.executable: 4
+
+  # auditd: مصادقة ناجحة (USER_AUTH)
+  - name: auditd_user_auth
+    regex: 'type=USER_AUTH.*acct="(\S+)".*addr=(\S+).*res=success'
+    event:
+      category: [authentication]
+      type: [start, allowed]
+      action: authentication_success
+      outcome: success
+      severity: 4
+    captures:
+      user.name: 1
+      source.ip: 2
+
+# الفئات الافتراضية:
+default:
+  category: [linux]
+  severity: 5

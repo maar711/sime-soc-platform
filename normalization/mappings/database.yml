@@ -1,0 +1,65 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات قواعد البيانات (PostgreSQL / MySQL) → ECS — المرحلة 3 / المهمة 33
+# ─────────────────────────────────────────────────────────────────────────
+patterns:
+  # ─── PostgreSQL — pgaudit / log_line_prefix ───────────────────────────
+  - name: pg_auth_failed
+    regex: '(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) UTC \[\d+\] (FATAL|DETAIL): (password authentication failed for user "(\S+)")'
+    event:
+      category: [database]
+      type: [start, denied]
+      action: authentication_failure
+      outcome: failure
+      severity: 9
+    captures:
+      user.name: 4
+      message: 3
+
+  - name: pg_audit_statement
+    regex: 'AUDIT: (OBJECT|STATEMENT),(\d+),(\d+),(READ|WRITE),(\S+),,(SELECT|INSERT|UPDATE|DELETE|ALTER|GRANT)([^,]*),(.*)'
+    event:
+      category: [database]
+      type: [info, allowed]
+      action: sql_statement
+      outcome: success
+      severity: 5
+    captures:
+      labels.db_operation: 6
+      labels.db_statement: 8
+
+  - name: pg_slow_query
+    regex: '(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) UTC \[\d+\] LOG: duration: ([\d.]+) ms  (.*)'
+    event:
+      category: [database]
+      type: [info]
+      action: slow_query
+      outcome: success
+      severity: 6
+    captures:
+      labels.duration_ms: 2
+      message: 3
+
+  # ─── MySQL — JSON audit ────────────────────────────────────────────────
+  - name: mysql_access_denied
+    regex: 'Access denied for user . .*@.*'
+    event:
+      category: [database]
+      type: [start, denied]
+      action: authentication_failure
+      outcome: failure
+      severity: 9
+
+  - name: mysql_privilege_grant
+    regex: 'GRANT ALL PRIVILEGES.*ON \*\.\*'
+    event:
+      category: [database, privilege]
+      type: [access, allowed]
+      action: privilege_grant
+      outcome: success
+      severity: 10
+    captures:
+      message: line
+
+default:
+  category: [database]
+  severity: 6

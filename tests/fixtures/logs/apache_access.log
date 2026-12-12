@@ -1,0 +1,6 @@
+203.0.113.44 - - [22/Mar/2026:09:14:03 +0000] "GET /index.php HTTP/1.1" 200 834 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+203.0.113.44 - - [22/Mar/2026:09:14:09 +0000] "GET /search.php?q=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1" 403 463 "-" "Mozilla/5.0"
+203.0.113.44 - - [22/Mar/2026:09:16:40 +0000] "POST /login.php HTTP/1.1" 200 512 "http://web-01/index.php" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+10.10.10.9 - - [22/Mar/2026:09:17:00 +0000] "GET /robots.txt HTTP/1.1" 200 218 "-" "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+203.0.113.44 - - [22/Mar/2026:09:18:10 +0000] "GET /admin/index.php HTTP/1.1" 403 588 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+10.10.10.20 - - [22/Mar/2026:09:19:00 +0000] "GET /status.php HTTP/1.1" 200 321 "-" "Go-http-client/1.1"

@@ -1,0 +1,7764 @@
+{
+ "migration_backend": {
+  "heads": [
+   "5637c15ca53a"
+  ],
+  "revisions": [
+   {
+    "revision": "5637c15ca53a",
+    "down_revision": null,
+    "file": "5637c15ca53a_initial_schema.py"
+   }
+  ]
+ },
+ "migration_database": {
+  "heads": [
+   "0004_normalized_events"
+  ],
+  "revisions": [
+   {
+    "revision": "0004_normalized_events",
+    "down_revision": "0003_log_sources_uc03",
+    "file": "20261030_0004_normalized_events.py"
+   },
+   {
+    "revision": "0003_log_sources_uc03",
+    "down_revision": "0003_audit_actions",
+    "file": "20260925_0001_log_sources_uc03.py"
+   },
+   {
+    "revision": "0003_audit_actions",
+    "down_revision": "0002_assets_alerts_ops",
+    "file": "20260922_1200_audit_actions.py"
+   },
+   {
+    "revision": "0002_assets_alerts_ops",
+    "down_revision": "0001_identity_and_config",
+    "file": "20260922_1100_assets_alerts_ops.py"
+   },
+   {
+    "revision": "0001_identity_and_config",
+    "down_revision": null,
+    "file": "20260922_1000_identity_and_config.py"
+   }
+  ]
+ },
+ "db_identity": {
+  "current_database": "soc_platform",
+  "current_user": "postgres",
+  "session_user": "postgres",
+  "db_owner": "postgres",
+  "server_version": "18.4",
+  "table_owners": [
+   [
+    "alembic_version",
+    "soc_app"
+   ],
+   [
+    "alert_notes",
+    "soc_app"
+   ],
+   [
+    "alerts_state",
+    "soc_app"
+   ],
+   [
+    "api_keys",
+    "soc_app"
+   ],
+   [
+    "asset_group_members",
+    "soc_app"
+   ],
+   [
+    "asset_groups",
+    "soc_app"
+   ],
+   [
+    "asset_identifiers",
+    "soc_app"
+   ],
+   [
+    "assets",
+    "soc_app"
+   ],
+   [
+    "audit_log",
+    "soc_app"
+   ],
+   [
+    "collectors",
+    "soc_app"
+   ],
+   [
+    "dlq_records",
+    "soc_app"
+   ],
+   [
+    "event_notes",
+    "soc_app"
+   ],
+   [
+    "fp_feedback",
+    "soc_app"
+   ],
+   [
+    "handoff_subscriptions",
+    "soc_app"
+   ],
+   [
+    "integrations",
+    "soc_app"
+   ],
+   [
+    "log_sources",
+    "soc_app"
+   ],
+   [
+    "login_audit",
+    "soc_app"
+   ],
+   [
+    "permissions",
+    "soc_app"
+   ],
+   [
+    "role_data_scopes",
+    "soc_app"
+   ],
+   [
+    "role_permissions",
+    "soc_app"
+   ],
+   [
+    "roles",
+    "soc_app"
+   ],
+   [
+    "rules",
+    "soc_app"
+   ],
+   [
+    "saved_views",
+    "soc_app"
+   ],
+   [
+    "sessions",
+    "soc_app"
+   ],
+   [
+    "system_settings",
+    "soc_app"
+   ],
+   [
+    "user_roles",
+    "soc_app"
+   ],
+   [
+    "users",
+    "soc_app"
+   ]
+  ],
+  "sequences": [
+   "event_notes_id_seq"
+  ]
+ },
+ "orm_tables": {
+  "alert_notes": {
+   "columns": [
+    {
+     "name": "alert_id",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "user_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "body",
+     "type": "TEXT",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "BIGINT",
+     "nullable": false,
+     "pk": true,
+     "server_default": "Identity(always=True)"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "alert_id",
+     "target": "alerts_state.alert_id"
+    },
+    {
+     "col": "user_id",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_alert_notes_alert_created",
+     [
+      "alert_id",
+      "created_at"
+     ]
+    ],
+    [
+     "ix_alert_notes_user_id",
+     [
+      "user_id"
+     ]
+    ]
+   ]
+  },
+  "alerts_state": {
+   "columns": [
+    {
+     "name": "alert_id",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "event_id",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "related_event_ids",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "rule_id",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "rule_level",
+     "type": "SMALLINT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "title",
+     "type": "VARCHAR(512)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "severity",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "severity_score",
+     "type": "SMALLINT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "risk_score",
+     "type": "SMALLINT",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "confidence",
+     "type": "VARCHAR(16)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'new'"
+    },
+    {
+     "name": "dedup_key",
+     "type": "VARCHAR(255)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "occurrence_count",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "server_default": "1"
+    },
+    {
+     "name": "first_seen",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "last_seen",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "asset_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "assignee_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "assigned_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "assigned_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "ack_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "ack_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "ack_comment",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "closed_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "closed_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "close_reason",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "close_comment",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "sla_due_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "sla_breached",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "tags",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "ack_by",
+     "target": "users.id"
+    },
+    {
+     "col": "closed_by",
+     "target": "users.id"
+    },
+    {
+     "col": "assigned_by",
+     "target": "users.id"
+    },
+    {
+     "col": "asset_id",
+     "target": "assets.id"
+    },
+    {
+     "col": "assignee_id",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_alerts_state_assignee",
+     [
+      "assignee_id",
+      "status"
+     ]
+    ],
+    [
+     "ix_alerts_state_rule_id",
+     [
+      "rule_id"
+     ]
+    ],
+    [
+     "ix_alerts_state_first_seen",
+     [
+      "first_seen"
+     ]
+    ],
+    [
+     "ix_alerts_state_dedup_key",
+     [
+      "dedup_key"
+     ]
+    ],
+    [
+     "ix_alerts_state_tags",
+     [
+      "tags"
+     ]
+    ],
+    [
+     "ix_alerts_state_status_seen",
+     [
+      "status",
+      "last_seen"
+     ]
+    ],
+    [
+     "ix_alerts_state_open_queue",
+     [
+      "risk_score",
+      "last_seen"
+     ]
+    ],
+    [
+     "ix_alerts_state_severity",
+     [
+      "severity"
+     ]
+    ],
+    [
+     "ix_alerts_state_asset_id",
+     [
+      "asset_id",
+      "last_seen"
+     ]
+    ]
+   ]
+  },
+  "api_keys": {
+   "columns": [
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "prefix",
+     "type": "VARCHAR(12)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "key_hash",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "scopes",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "owner_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "last_used_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "usage_count",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "server_default": "0"
+    },
+    {
+     "name": "expires_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "revoked_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_active",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "owner_id",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_api_keys_owner_id",
+     [
+      "owner_id"
+     ]
+    ]
+   ]
+  },
+  "asset_group_members": {
+   "columns": [
+    {
+     "name": "asset_group_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "asset_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "asset_group_id",
+     "target": "asset_groups.id"
+    },
+    {
+     "col": "asset_id",
+     "target": "assets.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_asset_group_members_asset_id",
+     [
+      "asset_id"
+     ]
+    ]
+   ]
+  },
+  "asset_groups": {
+   "columns": [
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "parent_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_system",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "deleted_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "created_by",
+     "target": "users.id"
+    },
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    },
+    {
+     "col": "parent_id",
+     "target": "asset_groups.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_asset_groups_parent_id",
+     [
+      "parent_id"
+     ]
+    ],
+    [
+     "uq_asset_groups_name_active",
+     [
+      "name"
+     ]
+    ]
+   ]
+  },
+  "asset_identifiers": {
+   "columns": [
+    {
+     "name": "asset_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "identifier_type",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "value",
+     "type": "VARCHAR(255)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_primary",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "source",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "BIGINT",
+     "nullable": false,
+     "pk": true,
+     "server_default": "Identity(always=True)"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "asset_id",
+     "target": "assets.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_asset_identifiers_asset_id",
+     [
+      "asset_id"
+     ]
+    ],
+    [
+     "uq_asset_identifiers_primary",
+     [
+      "asset_id",
+      "identifier_type"
+     ]
+    ],
+    [
+     "uq_asset_identifiers_type_value",
+     [
+      "identifier_type",
+      "value"
+     ]
+    ]
+   ]
+  },
+  "assets": {
+   "columns": [
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "display_name",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "fqdn",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "asset_type",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'unknown'"
+    },
+    {
+     "name": "subtype",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "criticality",
+     "type": "SMALLINT",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'3'"
+    },
+    {
+     "name": "exposure",
+     "type": "VARCHAR(16)",
+     "nullable": true,
+     "pk": false,
+     "server_default": "'internal'"
+    },
+    {
+     "name": "environment",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'production'"
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'unknown'"
+    },
+    {
+     "name": "discovery_source",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'manual'"
+    },
+    {
+     "name": "owner_name",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "owner_email",
+     "type": "VARCHAR(254)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "department",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "business_unit",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "site",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "rack",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "room",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "network_zone",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "vlan",
+     "type": "SMALLINT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "network_segment",
+     "type": "CIDR",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "os_family",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "os_distribution",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "os_version",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "os_kernel",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "os_architecture",
+     "type": "VARCHAR(16)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "compliance_scope",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "tags",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "logs_expected",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "expected_eps",
+     "type": "NUMERIC(10, 2)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "silence_threshold_min",
+     "type": "INTEGER",
+     "nullable": true,
+     "pk": false,
+     "server_default": "30"
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "deleted_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    },
+    {
+     "col": "created_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_assets_environment",
+     [
+      "environment"
+     ]
+    ],
+    [
+     "ix_assets_updated_at",
+     [
+      "updated_at"
+     ]
+    ],
+    [
+     "ix_assets_tags",
+     [
+      "tags"
+     ]
+    ],
+    [
+     "ix_assets_type_status",
+     [
+      "asset_type",
+      "status"
+     ]
+    ],
+    [
+     "uq_assets_name_active",
+     [
+      "name"
+     ]
+    ],
+    [
+     "ix_assets_active_criticality",
+     [
+      "criticality",
+      "name"
+     ]
+    ]
+   ]
+  },
+  "audit_log": {
+   "columns": [
+    {
+     "name": "user_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "actor_type",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'user'"
+    },
+    {
+     "name": "api_key_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "action",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "resource_type",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "resource_id",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "before",
+     "type": "JSONB",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "after",
+     "type": "JSONB",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "ip",
+     "type": "INET",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "request_id",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "BIGINT",
+     "nullable": false,
+     "pk": true,
+     "server_default": "Identity(always=True)"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "user_id",
+     "target": "users.id"
+    },
+    {
+     "col": "api_key_id",
+     "target": "api_keys.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_audit_log_resource",
+     [
+      "resource_type",
+      "resource_id"
+     ]
+    ],
+    [
+     "ix_audit_log_user_created",
+     [
+      "user_id",
+      "created_at"
+     ]
+    ],
+    [
+     "ix_audit_log_created_at",
+     [
+      "created_at"
+     ]
+    ],
+    [
+     "ix_audit_log_action_created",
+     [
+      "action",
+      "created_at"
+     ]
+    ],
+    [
+     "ix_audit_log_request_id",
+     [
+      "request_id"
+     ]
+    ]
+   ]
+  },
+  "collectors": {
+   "columns": [
+    {
+     "name": "collector_id",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "type",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "host",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "version",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "expected_interval_sec",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "server_default": "300"
+    },
+    {
+     "name": "last_heartbeat",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'unknown'"
+    },
+    {
+     "name": "notes",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_active",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "deleted_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    },
+    {
+     "col": "created_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_collectors_last_heartbeat",
+     [
+      "last_heartbeat"
+     ]
+    ],
+    [
+     "ix_collectors_status",
+     [
+      "status"
+     ]
+    ]
+   ]
+  },
+  "dlq_records": {
+   "columns": [
+    {
+     "name": "event_id",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "raw_ref",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "reason",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "message",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "validation_status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'invalid'"
+    },
+    {
+     "name": "source_type",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "payload",
+     "type": "JSONB",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "schema_errors",
+     "type": "JSONB",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "retry_count",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "server_default": "0"
+    },
+    {
+     "name": "last_retry_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "last_error",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "resolved",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "resolved_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "resolved_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "resolved_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_dlq_records_source_type",
+     [
+      "source_type"
+     ]
+    ],
+    [
+     "ix_dlq_records_pending",
+     [
+      "created_at"
+     ]
+    ],
+    [
+     "ix_dlq_records_reason",
+     [
+      "reason"
+     ]
+    ]
+   ]
+  },
+  "event_notes": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "event_id",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "user_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "body",
+     "type": "TEXT",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [],
+   "indexes": [
+    [
+     "ix_event_notes_user_id",
+     [
+      "user_id"
+     ]
+    ],
+    [
+     "ix_event_notes_event_created",
+     [
+      "event_id",
+      "created_at"
+     ]
+    ]
+   ]
+  },
+  "fp_feedback": {
+   "columns": [
+    {
+     "name": "alert_id",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "rule_id",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "asset_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "analyst_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "label",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "confidence",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "reason",
+     "type": "TEXT",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "features",
+     "type": "JSONB",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::jsonb"
+    },
+    {
+     "name": "id",
+     "type": "BIGINT",
+     "nullable": false,
+     "pk": true,
+     "server_default": "Identity(always=True)"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "asset_id",
+     "target": "assets.id"
+    },
+    {
+     "col": "alert_id",
+     "target": "alerts_state.alert_id"
+    },
+    {
+     "col": "analyst_id",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_fp_feedback_label",
+     [
+      "label"
+     ]
+    ],
+    [
+     "ix_fp_feedback_features",
+     [
+      "features"
+     ]
+    ],
+    [
+     "ix_fp_feedback_analyst_id",
+     [
+      "analyst_id"
+     ]
+    ],
+    [
+     "ix_fp_feedback_rule_created",
+     [
+      "rule_id",
+      "created_at"
+     ]
+    ],
+    [
+     "ix_fp_feedback_asset_id",
+     [
+      "asset_id"
+     ]
+    ]
+   ]
+  },
+  "handoff_subscriptions": {
+   "columns": [
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "consumer",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "channel",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'pull_ndjson'"
+    },
+    {
+     "name": "target_url",
+     "type": "VARCHAR(512)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "secret_hash",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "secret_ref",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "filters",
+     "type": "JSONB",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::jsonb"
+    },
+    {
+     "name": "format",
+     "type": "VARCHAR(8)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'full'"
+    },
+    {
+     "name": "cursor",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "cursor_updated_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_active",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "last_delivery_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "last_status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'pending'"
+    },
+    {
+     "name": "last_error",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "failures",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "server_default": "0"
+    },
+    {
+     "name": "consecutive_failures",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "server_default": "0"
+    },
+    {
+     "name": "disabled_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "disabled_reason",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "deleted_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "created_by",
+     "target": "users.id"
+    },
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_handoff_subscriptions_consumer",
+     [
+      "consumer"
+     ]
+    ],
+    [
+     "ix_handoff_subscriptions_is_active",
+     [
+      "is_active"
+     ]
+    ]
+   ]
+  },
+  "integrations": {
+   "columns": [
+    {
+     "name": "code",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "kind",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "config",
+     "type": "JSONB",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::jsonb"
+    },
+    {
+     "name": "secret_ref",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_enabled",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'not_configured'"
+    },
+    {
+     "name": "last_check_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "last_error",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "created_by",
+     "target": "users.id"
+    },
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_integrations_kind",
+     [
+      "kind"
+     ]
+    ],
+    [
+     "ix_integrations_enabled_status",
+     [
+      "is_enabled",
+      "status"
+     ]
+    ]
+   ]
+  },
+  "log_sources": {
+   "columns": [
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "source_type",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "asset_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "collector_type",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'syslog_ng'"
+    },
+    {
+     "name": "protocol",
+     "type": "VARCHAR(8)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'udp'"
+    },
+    {
+     "name": "endpoint",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "port",
+     "type": "SMALLINT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'unverified'"
+    },
+    {
+     "name": "enabled",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "last_seen",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "configuration_status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'pending'"
+    },
+    {
+     "name": "health_status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'unknown'"
+    },
+    {
+     "name": "collector_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "external_key",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "host",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "original_format",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "parser_ref",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "environment",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'production'"
+    },
+    {
+     "name": "expected_interval_sec",
+     "type": "INTEGER",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_active",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "tags",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "last_event_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "notes",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "deleted_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    },
+    {
+     "col": "asset_id",
+     "target": "assets.id"
+    },
+    {
+     "col": "collector_id",
+     "target": "collectors.id"
+    },
+    {
+     "col": "created_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_log_sources_source_type",
+     [
+      "source_type"
+     ]
+    ],
+    [
+     "ix_log_sources_status",
+     [
+      "status"
+     ]
+    ],
+    [
+     "ix_log_sources_enabled",
+     [
+      "enabled"
+     ]
+    ],
+    [
+     "ix_log_sources_is_active",
+     [
+      "is_active"
+     ]
+    ],
+    [
+     "ix_log_sources_last_event_at",
+     [
+      "last_event_at"
+     ]
+    ],
+    [
+     "ix_log_sources_collector_id",
+     [
+      "collector_id"
+     ]
+    ],
+    [
+     "ix_log_sources_last_seen",
+     [
+      "last_seen"
+     ]
+    ],
+    [
+     "uq_log_sources_external_key",
+     [
+      "external_key"
+     ]
+    ],
+    [
+     "uq_log_sources_name_active",
+     [
+      "name"
+     ]
+    ],
+    [
+     "ix_log_sources_asset_id",
+     [
+      "asset_id"
+     ]
+    ]
+   ]
+  },
+  "login_audit": {
+   "columns": [
+    {
+     "name": "user_id",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "username_attempted",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "result",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "reason",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "ip",
+     "type": "INET",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "user_agent",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "geo_country",
+     "type": "VARCHAR(2)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "geo_city",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "BIGINT",
+     "nullable": false,
+     "pk": true,
+     "server_default": "Identity(always=True)"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "user_id",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_login_audit_created_at",
+     [
+      "created_at"
+     ]
+    ],
+    [
+     "ix_login_audit_ip",
+     [
+      "ip"
+     ]
+    ],
+    [
+     "ix_login_audit_result_created",
+     [
+      "result",
+      "created_at"
+     ]
+    ],
+    [
+     "ix_login_audit_username_created",
+     [
+      "username_attempted",
+      "created_at"
+     ]
+    ]
+   ]
+  },
+  "normalized_events": {
+   "columns": [
+    {
+     "name": "event_id",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "raw_ref",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "event_timestamp",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "source_type",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'unknown'"
+    },
+    {
+     "name": "source_name",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "source_ip",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "destination_ip",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "hostname",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "asset_id",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "event_category",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "event_action",
+     "type": "VARCHAR(96)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "event_outcome",
+     "type": "VARCHAR(24)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "severity",
+     "type": "SMALLINT",
+     "nullable": false,
+     "pk": false,
+     "server_default": "5"
+    },
+    {
+     "name": "severity_label",
+     "type": "VARCHAR(24)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "username",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "rule_id",
+     "type": "VARCHAR(32)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "quality_status",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'complete'"
+    },
+    {
+     "name": "parser_name",
+     "type": "VARCHAR(96)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "dropped_fields",
+     "type": "JSONB",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "payload",
+     "type": "JSONB",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "raw_message",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "collectors_ref",
+     "type": "JSONB",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "BIGINT",
+     "nullable": false,
+     "pk": true,
+     "server_default": "Identity(always=True)"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [],
+   "indexes": [
+    [
+     "ix_normalized_events_asset",
+     [
+      "asset_id"
+     ]
+    ],
+    [
+     "ix_normalized_events_ts",
+     [
+      "event_timestamp"
+     ]
+    ],
+    [
+     "ix_normalized_events_search",
+     [
+      "source_ip",
+      "hostname"
+     ]
+    ],
+    [
+     "ix_normalized_events_severity",
+     [
+      "severity"
+     ]
+    ],
+    [
+     "ix_normalized_events_source",
+     [
+      "source_type",
+      "event_timestamp"
+     ]
+    ]
+   ]
+  },
+  "permissions": {
+   "columns": [
+    {
+     "name": "code",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "resource",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "action",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [],
+   "indexes": [
+    [
+     "ix_permissions_resource",
+     [
+      "resource"
+     ]
+    ]
+   ]
+  },
+  "role_data_scopes": {
+   "columns": [
+    {
+     "name": "role_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "asset_group_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "role_id",
+     "target": "roles.id"
+    },
+    {
+     "col": "asset_group_id",
+     "target": "asset_groups.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_role_data_scopes_asset_group_id",
+     [
+      "asset_group_id"
+     ]
+    ]
+   ]
+  },
+  "role_permissions": {
+   "columns": [
+    {
+     "name": "role_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "permission_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "role_id",
+     "target": "roles.id"
+    },
+    {
+     "col": "permission_id",
+     "target": "permissions.id"
+    }
+   ],
+   "indexes": []
+  },
+  "roles": {
+   "columns": [
+    {
+     "name": "name",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_system",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "severity_max",
+     "type": "VARCHAR(16)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [],
+   "indexes": [
+    [
+     "ix_roles_is_system",
+     [
+      "is_system"
+     ]
+    ]
+   ]
+  },
+  "rules": {
+   "columns": [
+    {
+     "name": "rule_id",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "name",
+     "type": "VARCHAR(255)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "level",
+     "type": "SMALLINT",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "groups",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "mitre_tactics",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "mitre_techniques",
+     "type": "ARRAY",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'{}'::text[]"
+    },
+    {
+     "name": "decoder",
+     "type": "VARCHAR(64)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "filename",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "source",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'wazuh'"
+    },
+    {
+     "name": "is_enabled",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "severity_override",
+     "type": "VARCHAR(16)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "last_synced_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [],
+   "indexes": [
+    [
+     "ix_rules_mitre_techniques",
+     [
+      "mitre_techniques"
+     ]
+    ],
+    [
+     "ix_rules_level",
+     [
+      "level"
+     ]
+    ],
+    [
+     "ix_rules_groups",
+     [
+      "groups"
+     ]
+    ],
+    [
+     "ix_rules_is_enabled",
+     [
+      "is_enabled"
+     ]
+    ]
+   ]
+  },
+  "saved_views": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "user_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "name",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "description",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "filters",
+     "type": "JSONB",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_shared",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [],
+   "indexes": [
+    [
+     "ix_saved_views_user_name",
+     [
+      "user_id",
+      "name"
+     ]
+    ]
+   ]
+  },
+  "sessions": {
+   "columns": [
+    {
+     "name": "user_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "refresh_token_hash",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "ip",
+     "type": "INET",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "user_agent",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "expires_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "revoked_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "user_id",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_sessions_user_id",
+     [
+      "user_id"
+     ]
+    ],
+    [
+     "ix_sessions_expires_at",
+     [
+      "expires_at"
+     ]
+    ]
+   ]
+  },
+  "system_settings": {
+   "columns": [
+    {
+     "name": "key",
+     "type": "VARCHAR(128)",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "value_type",
+     "type": "VARCHAR(16)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'string'"
+    },
+    {
+     "name": "value",
+     "type": "JSONB",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "secret_ref",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_secret",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "category",
+     "type": "VARCHAR(32)",
+     "nullable": false,
+     "pk": false,
+     "server_default": "'general'"
+    },
+    {
+     "name": "description",
+     "type": "TEXT",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_editable",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    },
+    {
+     "col": "created_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_system_settings_category",
+     [
+      "category"
+     ]
+    ]
+   ]
+  },
+  "user_roles": {
+   "columns": [
+    {
+     "name": "user_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "role_id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "granted_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "user_id",
+     "target": "users.id"
+    },
+    {
+     "col": "granted_by",
+     "target": "users.id"
+    },
+    {
+     "col": "role_id",
+     "target": "roles.id"
+    }
+   ],
+   "indexes": [
+    [
+     "ix_user_roles_user_id",
+     [
+      "user_id"
+     ]
+    ],
+    [
+     "ix_user_roles_role_id",
+     [
+      "role_id"
+     ]
+    ]
+   ]
+  },
+  "users": {
+   "columns": [
+    {
+     "name": "username",
+     "type": "VARCHAR(64)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "email",
+     "type": "VARCHAR(254)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "password_hash",
+     "type": "VARCHAR(255)",
+     "nullable": false,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "full_name",
+     "type": "VARCHAR(128)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "is_active",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "true"
+    },
+    {
+     "name": "is_locked",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "failed_attempts",
+     "type": "INTEGER",
+     "nullable": false,
+     "pk": false,
+     "server_default": "0"
+    },
+    {
+     "name": "locked_until",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "last_login_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "password_changed_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "mfa_enabled",
+     "type": "BOOLEAN",
+     "nullable": false,
+     "pk": false,
+     "server_default": "false"
+    },
+    {
+     "name": "mfa_secret",
+     "type": "VARCHAR(255)",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "id",
+     "type": "UUID",
+     "nullable": false,
+     "pk": true,
+     "server_default": null
+    },
+    {
+     "name": "created_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "DATETIME",
+     "nullable": false,
+     "pk": false,
+     "server_default": "now()"
+    },
+    {
+     "name": "deleted_at",
+     "type": "DATETIME",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "created_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    },
+    {
+     "name": "updated_by",
+     "type": "UUID",
+     "nullable": true,
+     "pk": false,
+     "server_default": null
+    }
+   ],
+   "foreign_keys": [
+    {
+     "col": "updated_by",
+     "target": "users.id"
+    },
+    {
+     "col": "created_by",
+     "target": "users.id"
+    }
+   ],
+   "indexes": [
+    [
+     "uq_users_username_active",
+     [
+      "username"
+     ]
+    ],
+    [
+     "ix_users_is_active",
+     [
+      "is_active"
+     ]
+    ],
+    [
+     "ix_users_is_locked",
+     [
+      "is_locked"
+     ]
+    ],
+    [
+     "uq_users_email_active",
+     [
+      "email"
+     ]
+    ]
+   ]
+  }
+ },
+ "live_columns": {
+  "alembic_version": [
+   [
+    "version_num",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    1
+   ]
+  ],
+  "alert_notes": [
+   [
+    "alert_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "user_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    2
+   ],
+   [
+    "body",
+    "text",
+    "NO",
+    null,
+    "text",
+    null,
+    3
+   ],
+   [
+    "id",
+    "bigint",
+    "NO",
+    null,
+    "int8",
+    null,
+    4
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    5
+   ]
+  ],
+  "alerts_state": [
+   [
+    "alert_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "event_id",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    2
+   ],
+   [
+    "related_event_ids",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    3
+   ],
+   [
+    "rule_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    4
+   ],
+   [
+    "rule_level",
+    "smallint",
+    "YES",
+    null,
+    "int2",
+    null,
+    5
+   ],
+   [
+    "title",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    512,
+    6
+   ],
+   [
+    "description",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    7
+   ],
+   [
+    "severity",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    16,
+    8
+   ],
+   [
+    "severity_score",
+    "smallint",
+    "YES",
+    null,
+    "int2",
+    null,
+    9
+   ],
+   [
+    "risk_score",
+    "smallint",
+    "NO",
+    null,
+    "int2",
+    null,
+    10
+   ],
+   [
+    "confidence",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    16,
+    11
+   ],
+   [
+    "status",
+    "character varying",
+    "NO",
+    "'new'::character varying",
+    "varchar",
+    16,
+    12
+   ],
+   [
+    "dedup_key",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    255,
+    13
+   ],
+   [
+    "occurrence_count",
+    "integer",
+    "NO",
+    "1",
+    "int4",
+    null,
+    14
+   ],
+   [
+    "first_seen",
+    "timestamp with time zone",
+    "NO",
+    null,
+    "timestamptz",
+    null,
+    15
+   ],
+   [
+    "last_seen",
+    "timestamp with time zone",
+    "NO",
+    null,
+    "timestamptz",
+    null,
+    16
+   ],
+   [
+    "asset_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    17
+   ],
+   [
+    "assignee_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    18
+   ],
+   [
+    "assigned_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    19
+   ],
+   [
+    "assigned_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    20
+   ],
+   [
+    "ack_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    21
+   ],
+   [
+    "ack_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    22
+   ],
+   [
+    "ack_comment",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    23
+   ],
+   [
+    "closed_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    24
+   ],
+   [
+    "closed_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    25
+   ],
+   [
+    "close_reason",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    26
+   ],
+   [
+    "close_comment",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    27
+   ],
+   [
+    "sla_due_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    28
+   ],
+   [
+    "sla_breached",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    29
+   ],
+   [
+    "tags",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    30
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    31
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    32
+   ]
+  ],
+  "api_keys": [
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    1
+   ],
+   [
+    "prefix",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    12,
+    2
+   ],
+   [
+    "key_hash",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    3
+   ],
+   [
+    "scopes",
+    "ARRAY",
+    "NO",
+    null,
+    "_text",
+    null,
+    4
+   ],
+   [
+    "owner_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    5
+   ],
+   [
+    "last_used_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    6
+   ],
+   [
+    "usage_count",
+    "integer",
+    "NO",
+    "0",
+    "int4",
+    null,
+    7
+   ],
+   [
+    "expires_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    8
+   ],
+   [
+    "revoked_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    9
+   ],
+   [
+    "is_active",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    10
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    11
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    12
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    13
+   ]
+  ],
+  "asset_group_members": [
+   [
+    "asset_group_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "asset_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    2
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    3
+   ]
+  ],
+  "asset_groups": [
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    1
+   ],
+   [
+    "parent_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    2
+   ],
+   [
+    "description",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    3
+   ],
+   [
+    "is_system",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    4
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    5
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    6
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    7
+   ],
+   [
+    "deleted_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    8
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    9
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    10
+   ]
+  ],
+  "asset_identifiers": [
+   [
+    "asset_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "identifier_type",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    16,
+    2
+   ],
+   [
+    "value",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    255,
+    3
+   ],
+   [
+    "is_primary",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    4
+   ],
+   [
+    "source",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    5
+   ],
+   [
+    "id",
+    "bigint",
+    "NO",
+    null,
+    "int8",
+    null,
+    6
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    7
+   ]
+  ],
+  "assets": [
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    1
+   ],
+   [
+    "display_name",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    2
+   ],
+   [
+    "fqdn",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    3
+   ],
+   [
+    "asset_type",
+    "character varying",
+    "NO",
+    "'unknown'::character varying",
+    "varchar",
+    32,
+    4
+   ],
+   [
+    "subtype",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    5
+   ],
+   [
+    "criticality",
+    "smallint",
+    "NO",
+    "'3'::smallint",
+    "int2",
+    null,
+    6
+   ],
+   [
+    "exposure",
+    "character varying",
+    "YES",
+    "'internal'::character varying",
+    "varchar",
+    16,
+    7
+   ],
+   [
+    "environment",
+    "character varying",
+    "NO",
+    "'production'::character varying",
+    "varchar",
+    16,
+    8
+   ],
+   [
+    "status",
+    "character varying",
+    "NO",
+    "'unknown'::character varying",
+    "varchar",
+    16,
+    9
+   ],
+   [
+    "discovery_source",
+    "character varying",
+    "NO",
+    "'manual'::character varying",
+    "varchar",
+    16,
+    10
+   ],
+   [
+    "owner_name",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    11
+   ],
+   [
+    "owner_email",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    254,
+    12
+   ],
+   [
+    "department",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    13
+   ],
+   [
+    "business_unit",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    14
+   ],
+   [
+    "site",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    15
+   ],
+   [
+    "rack",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    16
+   ],
+   [
+    "room",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    17
+   ],
+   [
+    "network_zone",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    18
+   ],
+   [
+    "vlan",
+    "smallint",
+    "YES",
+    null,
+    "int2",
+    null,
+    19
+   ],
+   [
+    "network_segment",
+    "cidr",
+    "YES",
+    null,
+    "cidr",
+    null,
+    20
+   ],
+   [
+    "os_family",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    21
+   ],
+   [
+    "os_distribution",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    22
+   ],
+   [
+    "os_version",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    23
+   ],
+   [
+    "os_kernel",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    24
+   ],
+   [
+    "os_architecture",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    16,
+    25
+   ],
+   [
+    "compliance_scope",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    26
+   ],
+   [
+    "tags",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    27
+   ],
+   [
+    "logs_expected",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    28
+   ],
+   [
+    "expected_eps",
+    "numeric",
+    "YES",
+    null,
+    "numeric",
+    null,
+    29
+   ],
+   [
+    "silence_threshold_min",
+    "integer",
+    "YES",
+    "30",
+    "int4",
+    null,
+    30
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    31
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    32
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    33
+   ],
+   [
+    "deleted_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    34
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    35
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    36
+   ]
+  ],
+  "audit_log": [
+   [
+    "user_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "actor_type",
+    "character varying",
+    "NO",
+    "'user'::character varying",
+    "varchar",
+    16,
+    2
+   ],
+   [
+    "api_key_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    3
+   ],
+   [
+    "action",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    4
+   ],
+   [
+    "resource_type",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    5
+   ],
+   [
+    "resource_id",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    6
+   ],
+   [
+    "before",
+    "jsonb",
+    "YES",
+    null,
+    "jsonb",
+    null,
+    7
+   ],
+   [
+    "after",
+    "jsonb",
+    "YES",
+    null,
+    "jsonb",
+    null,
+    8
+   ],
+   [
+    "ip",
+    "inet",
+    "YES",
+    null,
+    "inet",
+    null,
+    9
+   ],
+   [
+    "request_id",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    10
+   ],
+   [
+    "id",
+    "bigint",
+    "NO",
+    null,
+    "int8",
+    null,
+    11
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    12
+   ]
+  ],
+  "collectors": [
+   [
+    "collector_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    2
+   ],
+   [
+    "type",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    3
+   ],
+   [
+    "host",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    4
+   ],
+   [
+    "version",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    5
+   ],
+   [
+    "expected_interval_sec",
+    "integer",
+    "NO",
+    "300",
+    "int4",
+    null,
+    6
+   ],
+   [
+    "last_heartbeat",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    7
+   ],
+   [
+    "status",
+    "character varying",
+    "NO",
+    "'unknown'::character varying",
+    "varchar",
+    16,
+    8
+   ],
+   [
+    "notes",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    9
+   ],
+   [
+    "is_active",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    10
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    11
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    12
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    13
+   ],
+   [
+    "deleted_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    14
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    15
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    16
+   ]
+  ],
+  "dlq_records": [
+   [
+    "event_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "raw_ref",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    2
+   ],
+   [
+    "reason",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    3
+   ],
+   [
+    "message",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    4
+   ],
+   [
+    "validation_status",
+    "character varying",
+    "NO",
+    "'invalid'::character varying",
+    "varchar",
+    16,
+    5
+   ],
+   [
+    "source_type",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    32,
+    6
+   ],
+   [
+    "payload",
+    "jsonb",
+    "YES",
+    null,
+    "jsonb",
+    null,
+    7
+   ],
+   [
+    "schema_errors",
+    "jsonb",
+    "YES",
+    null,
+    "jsonb",
+    null,
+    8
+   ],
+   [
+    "retry_count",
+    "integer",
+    "NO",
+    "0",
+    "int4",
+    null,
+    9
+   ],
+   [
+    "last_retry_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    10
+   ],
+   [
+    "last_error",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    11
+   ],
+   [
+    "resolved",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    12
+   ],
+   [
+    "resolved_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    13
+   ],
+   [
+    "resolved_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    14
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    15
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    16
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    17
+   ]
+  ],
+  "event_notes": [
+   [
+    "id",
+    "integer",
+    "NO",
+    "nextval('event_notes_id_seq'::regclass)",
+    "int4",
+    null,
+    1
+   ],
+   [
+    "event_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    2
+   ],
+   [
+    "user_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    3
+   ],
+   [
+    "body",
+    "text",
+    "NO",
+    null,
+    "text",
+    null,
+    4
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    5
+   ]
+  ],
+  "fp_feedback": [
+   [
+    "alert_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "rule_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    2
+   ],
+   [
+    "asset_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    3
+   ],
+   [
+    "analyst_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    4
+   ],
+   [
+    "label",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    5
+   ],
+   [
+    "confidence",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    16,
+    6
+   ],
+   [
+    "reason",
+    "text",
+    "NO",
+    null,
+    "text",
+    null,
+    7
+   ],
+   [
+    "features",
+    "jsonb",
+    "NO",
+    "'{}'::jsonb",
+    "jsonb",
+    null,
+    8
+   ],
+   [
+    "id",
+    "bigint",
+    "NO",
+    null,
+    "int8",
+    null,
+    9
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    10
+   ]
+  ],
+  "handoff_subscriptions": [
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    1
+   ],
+   [
+    "consumer",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    16,
+    2
+   ],
+   [
+    "channel",
+    "character varying",
+    "NO",
+    "'pull_ndjson'::character varying",
+    "varchar",
+    16,
+    3
+   ],
+   [
+    "target_url",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    512,
+    4
+   ],
+   [
+    "secret_hash",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    5
+   ],
+   [
+    "secret_ref",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    6
+   ],
+   [
+    "filters",
+    "jsonb",
+    "NO",
+    "'{}'::jsonb",
+    "jsonb",
+    null,
+    7
+   ],
+   [
+    "format",
+    "character varying",
+    "NO",
+    "'full'::character varying",
+    "varchar",
+    8,
+    8
+   ],
+   [
+    "cursor",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    9
+   ],
+   [
+    "cursor_updated_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    10
+   ],
+   [
+    "is_active",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    11
+   ],
+   [
+    "last_delivery_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    12
+   ],
+   [
+    "last_status",
+    "character varying",
+    "NO",
+    "'pending'::character varying",
+    "varchar",
+    16,
+    13
+   ],
+   [
+    "last_error",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    14
+   ],
+   [
+    "failures",
+    "integer",
+    "NO",
+    "0",
+    "int4",
+    null,
+    15
+   ],
+   [
+    "consecutive_failures",
+    "integer",
+    "NO",
+    "0",
+    "int4",
+    null,
+    16
+   ],
+   [
+    "disabled_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    17
+   ],
+   [
+    "disabled_reason",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    18
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    19
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    20
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    21
+   ],
+   [
+    "deleted_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    22
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    23
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    24
+   ]
+  ],
+  "integrations": [
+   [
+    "code",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    2
+   ],
+   [
+    "kind",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    3
+   ],
+   [
+    "description",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    4
+   ],
+   [
+    "config",
+    "jsonb",
+    "NO",
+    "'{}'::jsonb",
+    "jsonb",
+    null,
+    5
+   ],
+   [
+    "secret_ref",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    6
+   ],
+   [
+    "is_enabled",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    7
+   ],
+   [
+    "status",
+    "character varying",
+    "NO",
+    "'not_configured'::character varying",
+    "varchar",
+    16,
+    8
+   ],
+   [
+    "last_check_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    9
+   ],
+   [
+    "last_error",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    10
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    11
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    12
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    13
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    14
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    15
+   ]
+  ],
+  "log_sources": [
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    1
+   ],
+   [
+    "source_type",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    2
+   ],
+   [
+    "asset_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    3
+   ],
+   [
+    "collector_type",
+    "character varying",
+    "NO",
+    "'syslog_ng'::character varying",
+    "varchar",
+    32,
+    4
+   ],
+   [
+    "protocol",
+    "character varying",
+    "NO",
+    "'udp'::character varying",
+    "varchar",
+    8,
+    5
+   ],
+   [
+    "endpoint",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    6
+   ],
+   [
+    "port",
+    "smallint",
+    "YES",
+    null,
+    "int2",
+    null,
+    7
+   ],
+   [
+    "status",
+    "character varying",
+    "NO",
+    "'unverified'::character varying",
+    "varchar",
+    16,
+    8
+   ],
+   [
+    "enabled",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    9
+   ],
+   [
+    "last_seen",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    10
+   ],
+   [
+    "configuration_status",
+    "character varying",
+    "NO",
+    "'pending'::character varying",
+    "varchar",
+    16,
+    11
+   ],
+   [
+    "health_status",
+    "character varying",
+    "NO",
+    "'unknown'::character varying",
+    "varchar",
+    16,
+    12
+   ],
+   [
+    "collector_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    13
+   ],
+   [
+    "external_key",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    14
+   ],
+   [
+    "host",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    15
+   ],
+   [
+    "original_format",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    16
+   ],
+   [
+    "parser_ref",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    17
+   ],
+   [
+    "environment",
+    "character varying",
+    "NO",
+    "'production'::character varying",
+    "varchar",
+    16,
+    18
+   ],
+   [
+    "expected_interval_sec",
+    "integer",
+    "YES",
+    null,
+    "int4",
+    null,
+    19
+   ],
+   [
+    "is_active",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    20
+   ],
+   [
+    "tags",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    21
+   ],
+   [
+    "last_event_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    22
+   ],
+   [
+    "notes",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    23
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    24
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    25
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    26
+   ],
+   [
+    "deleted_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    27
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    28
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    29
+   ]
+  ],
+  "login_audit": [
+   [
+    "user_id",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "username_attempted",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    2
+   ],
+   [
+    "result",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    16,
+    3
+   ],
+   [
+    "reason",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    4
+   ],
+   [
+    "ip",
+    "inet",
+    "YES",
+    null,
+    "inet",
+    null,
+    5
+   ],
+   [
+    "user_agent",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    6
+   ],
+   [
+    "geo_country",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    2,
+    7
+   ],
+   [
+    "geo_city",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    8
+   ],
+   [
+    "id",
+    "bigint",
+    "NO",
+    null,
+    "int8",
+    null,
+    9
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    10
+   ]
+  ],
+  "permissions": [
+   [
+    "code",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "resource",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    2
+   ],
+   [
+    "action",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    3
+   ],
+   [
+    "description",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    4
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    5
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    6
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    7
+   ]
+  ],
+  "role_data_scopes": [
+   [
+    "role_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "asset_group_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    2
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    3
+   ]
+  ],
+  "role_permissions": [
+   [
+    "role_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "permission_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    2
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    3
+   ]
+  ],
+  "roles": [
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "description",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    2
+   ],
+   [
+    "is_system",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    3
+   ],
+   [
+    "severity_max",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    16,
+    4
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    5
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    6
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    7
+   ]
+  ],
+  "rules": [
+   [
+    "rule_id",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    32,
+    1
+   ],
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    255,
+    2
+   ],
+   [
+    "description",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    3
+   ],
+   [
+    "level",
+    "smallint",
+    "NO",
+    null,
+    "int2",
+    null,
+    4
+   ],
+   [
+    "groups",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    5
+   ],
+   [
+    "mitre_tactics",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    6
+   ],
+   [
+    "mitre_techniques",
+    "ARRAY",
+    "NO",
+    "'{}'::text[]",
+    "_text",
+    null,
+    7
+   ],
+   [
+    "decoder",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    64,
+    8
+   ],
+   [
+    "filename",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    9
+   ],
+   [
+    "source",
+    "character varying",
+    "NO",
+    "'wazuh'::character varying",
+    "varchar",
+    16,
+    10
+   ],
+   [
+    "is_enabled",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    11
+   ],
+   [
+    "severity_override",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    16,
+    12
+   ],
+   [
+    "last_synced_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    13
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    14
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    15
+   ]
+  ],
+  "saved_views": [
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "user_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    2
+   ],
+   [
+    "name",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    3
+   ],
+   [
+    "description",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    4
+   ],
+   [
+    "filters",
+    "jsonb",
+    "NO",
+    null,
+    "jsonb",
+    null,
+    5
+   ],
+   [
+    "is_shared",
+    "boolean",
+    "NO",
+    null,
+    "bool",
+    null,
+    6
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    7
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    8
+   ]
+  ],
+  "sessions": [
+   [
+    "user_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "refresh_token_hash",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    2
+   ],
+   [
+    "ip",
+    "inet",
+    "YES",
+    null,
+    "inet",
+    null,
+    3
+   ],
+   [
+    "user_agent",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    4
+   ],
+   [
+    "expires_at",
+    "timestamp with time zone",
+    "NO",
+    null,
+    "timestamptz",
+    null,
+    5
+   ],
+   [
+    "revoked_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    6
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    7
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    8
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    9
+   ]
+  ],
+  "system_settings": [
+   [
+    "key",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    128,
+    1
+   ],
+   [
+    "value_type",
+    "character varying",
+    "NO",
+    "'string'::character varying",
+    "varchar",
+    16,
+    2
+   ],
+   [
+    "value",
+    "jsonb",
+    "NO",
+    null,
+    "jsonb",
+    null,
+    3
+   ],
+   [
+    "secret_ref",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    4
+   ],
+   [
+    "is_secret",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    5
+   ],
+   [
+    "category",
+    "character varying",
+    "NO",
+    "'general'::character varying",
+    "varchar",
+    32,
+    6
+   ],
+   [
+    "description",
+    "text",
+    "YES",
+    null,
+    "text",
+    null,
+    7
+   ],
+   [
+    "is_editable",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    8
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    9
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    10
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    11
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    12
+   ]
+  ],
+  "user_roles": [
+   [
+    "user_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    1
+   ],
+   [
+    "role_id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    2
+   ],
+   [
+    "granted_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    3
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    4
+   ]
+  ],
+  "users": [
+   [
+    "username",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    64,
+    1
+   ],
+   [
+    "email",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    254,
+    2
+   ],
+   [
+    "password_hash",
+    "character varying",
+    "NO",
+    null,
+    "varchar",
+    255,
+    3
+   ],
+   [
+    "full_name",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    128,
+    4
+   ],
+   [
+    "is_active",
+    "boolean",
+    "NO",
+    "true",
+    "bool",
+    null,
+    5
+   ],
+   [
+    "is_locked",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    6
+   ],
+   [
+    "failed_attempts",
+    "integer",
+    "NO",
+    "0",
+    "int4",
+    null,
+    7
+   ],
+   [
+    "locked_until",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    8
+   ],
+   [
+    "last_login_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    9
+   ],
+   [
+    "password_changed_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    10
+   ],
+   [
+    "mfa_enabled",
+    "boolean",
+    "NO",
+    "false",
+    "bool",
+    null,
+    11
+   ],
+   [
+    "mfa_secret",
+    "character varying",
+    "YES",
+    null,
+    "varchar",
+    255,
+    12
+   ],
+   [
+    "id",
+    "uuid",
+    "NO",
+    null,
+    "uuid",
+    null,
+    13
+   ],
+   [
+    "created_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    14
+   ],
+   [
+    "updated_at",
+    "timestamp with time zone",
+    "NO",
+    "now()",
+    "timestamptz",
+    null,
+    15
+   ],
+   [
+    "deleted_at",
+    "timestamp with time zone",
+    "YES",
+    null,
+    "timestamptz",
+    null,
+    16
+   ],
+   [
+    "created_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    17
+   ],
+   [
+    "updated_by",
+    "uuid",
+    "YES",
+    null,
+    "uuid",
+    null,
+    18
+   ]
+  ]
+ },
+ "live_fks": {
+  "alert_notes": [
+   [
+    "fk_alert_notes_alert_id_alerts_state",
+    "FOREIGN KEY (alert_id) REFERENCES alerts_state(alert_id) ON DELETE CASCADE"
+   ],
+   [
+    "fk_alert_notes_user_id_users",
+    "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "alerts_state": [
+   [
+    "fk_alerts_state_ack_by_users",
+    "FOREIGN KEY (ack_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_alerts_state_asset_id_assets",
+    "FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_alerts_state_assigned_by_users",
+    "FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_alerts_state_assignee_id_users",
+    "FOREIGN KEY (assignee_id) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_alerts_state_closed_by_users",
+    "FOREIGN KEY (closed_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "api_keys": [
+   [
+    "fk_api_keys_owner_id_users",
+    "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE"
+   ]
+  ],
+  "asset_group_members": [
+   [
+    "fk_asset_group_members_asset_group_id_asset_groups",
+    "FOREIGN KEY (asset_group_id) REFERENCES asset_groups(id) ON DELETE CASCADE"
+   ],
+   [
+    "fk_asset_group_members_asset_id_assets",
+    "FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE"
+   ]
+  ],
+  "asset_groups": [
+   [
+    "fk_asset_groups_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_asset_groups_parent_id_asset_groups",
+    "FOREIGN KEY (parent_id) REFERENCES asset_groups(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_asset_groups_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "asset_identifiers": [
+   [
+    "fk_asset_identifiers_asset_id_assets",
+    "FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE"
+   ]
+  ],
+  "assets": [
+   [
+    "fk_assets_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_assets_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "audit_log": [
+   [
+    "fk_audit_log_api_key_id_api_keys",
+    "FOREIGN KEY (api_key_id) REFERENCES api_keys(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_audit_log_user_id_users",
+    "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "collectors": [
+   [
+    "fk_collectors_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_collectors_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "dlq_records": [
+   [
+    "fk_dlq_records_resolved_by_users",
+    "FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "fp_feedback": [
+   [
+    "fk_fp_feedback_alert_id_alerts_state",
+    "FOREIGN KEY (alert_id) REFERENCES alerts_state(alert_id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_fp_feedback_analyst_id_users",
+    "FOREIGN KEY (analyst_id) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_fp_feedback_asset_id_assets",
+    "FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "handoff_subscriptions": [
+   [
+    "fk_handoff_subscriptions_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_handoff_subscriptions_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "integrations": [
+   [
+    "fk_integrations_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_integrations_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "log_sources": [
+   [
+    "fk_log_sources_asset_id_assets",
+    "FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_log_sources_collector_id_collectors",
+    "FOREIGN KEY (collector_id) REFERENCES collectors(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_log_sources_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_log_sources_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "login_audit": [
+   [
+    "fk_login_audit_user_id_users",
+    "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "role_data_scopes": [
+   [
+    "fk_role_data_scopes_asset_group_id_asset_groups",
+    "FOREIGN KEY (asset_group_id) REFERENCES asset_groups(id) ON DELETE CASCADE"
+   ],
+   [
+    "fk_role_data_scopes_role_id_roles",
+    "FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE"
+   ]
+  ],
+  "role_permissions": [
+   [
+    "fk_role_permissions_permission_id_permissions",
+    "FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_role_permissions_role_id_roles",
+    "FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE"
+   ]
+  ],
+  "sessions": [
+   [
+    "fk_sessions_user_id_users",
+    "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+   ]
+  ],
+  "system_settings": [
+   [
+    "fk_system_settings_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_system_settings_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ],
+  "user_roles": [
+   [
+    "fk_user_roles_granted_by_users",
+    "FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_user_roles_role_id_roles",
+    "FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE"
+   ],
+   [
+    "fk_user_roles_user_id_users",
+    "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+   ]
+  ],
+  "users": [
+   [
+    "fk_users_created_by_users",
+    "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ],
+   [
+    "fk_users_updated_by_users",
+    "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE RESTRICT"
+   ]
+  ]
+ },
+ "live_indexes": {
+  "alembic_version": [
+   [
+    "alembic_version_pkc",
+    "CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)"
+   ]
+  ],
+  "alert_notes": [
+   [
+    "ix_alert_notes_alert_created",
+    "CREATE INDEX ix_alert_notes_alert_created ON public.alert_notes USING btree (alert_id, created_at)"
+   ],
+   [
+    "ix_alert_notes_user_id",
+    "CREATE INDEX ix_alert_notes_user_id ON public.alert_notes USING btree (user_id)"
+   ],
+   [
+    "pk_alert_notes",
+    "CREATE UNIQUE INDEX pk_alert_notes ON public.alert_notes USING btree (id)"
+   ]
+  ],
+  "alerts_state": [
+   [
+    "ix_alerts_state_asset_id",
+    "CREATE INDEX ix_alerts_state_asset_id ON public.alerts_state USING btree (asset_id, last_seen)"
+   ],
+   [
+    "ix_alerts_state_assignee",
+    "CREATE INDEX ix_alerts_state_assignee ON public.alerts_state USING btree (assignee_id, status)"
+   ],
+   [
+    "ix_alerts_state_dedup_key",
+    "CREATE INDEX ix_alerts_state_dedup_key ON public.alerts_state USING btree (dedup_key)"
+   ],
+   [
+    "ix_alerts_state_first_seen",
+    "CREATE INDEX ix_alerts_state_first_seen ON public.alerts_state USING btree (first_seen)"
+   ],
+   [
+    "ix_alerts_state_open_queue",
+    "CREATE INDEX ix_alerts_state_open_queue ON public.alerts_state USING btree (risk_score, last_seen) WHERE ((status)::text = ANY ((ARRAY['new'::character varying, 'acknowledged'::character varying, 'in_progress'::character varying])::text[]))"
+   ],
+   [
+    "ix_alerts_state_rule_id",
+    "CREATE INDEX ix_alerts_state_rule_id ON public.alerts_state USING btree (rule_id)"
+   ],
+   [
+    "ix_alerts_state_severity",
+    "CREATE INDEX ix_alerts_state_severity ON public.alerts_state USING btree (severity)"
+   ],
+   [
+    "ix_alerts_state_status_seen",
+    "CREATE INDEX ix_alerts_state_status_seen ON public.alerts_state USING btree (status, last_seen)"
+   ],
+   [
+    "ix_alerts_state_tags",
+    "CREATE INDEX ix_alerts_state_tags ON public.alerts_state USING gin (tags)"
+   ],
+   [
+    "pk_alerts_state",
+    "CREATE UNIQUE INDEX pk_alerts_state ON public.alerts_state USING btree (alert_id)"
+   ]
+  ],
+  "api_keys": [
+   [
+    "ix_api_keys_owner_id",
+    "CREATE INDEX ix_api_keys_owner_id ON public.api_keys USING btree (owner_id)"
+   ],
+   [
+    "pk_api_keys",
+    "CREATE UNIQUE INDEX pk_api_keys ON public.api_keys USING btree (id)"
+   ],
+   [
+    "uq_api_keys_key_hash",
+    "CREATE UNIQUE INDEX uq_api_keys_key_hash ON public.api_keys USING btree (key_hash)"
+   ]
+  ],
+  "asset_group_members": [
+   [
+    "ix_asset_group_members_asset_id",
+    "CREATE INDEX ix_asset_group_members_asset_id ON public.asset_group_members USING btree (asset_id)"
+   ],
+   [
+    "pk_asset_group_members",
+    "CREATE UNIQUE INDEX pk_asset_group_members ON public.asset_group_members USING btree (asset_group_id, asset_id)"
+   ]
+  ],
+  "asset_groups": [
+   [
+    "ix_asset_groups_parent_id",
+    "CREATE INDEX ix_asset_groups_parent_id ON public.asset_groups USING btree (parent_id)"
+   ],
+   [
+    "pk_asset_groups",
+    "CREATE UNIQUE INDEX pk_asset_groups ON public.asset_groups USING btree (id)"
+   ],
+   [
+    "uq_asset_groups_name_active",
+    "CREATE UNIQUE INDEX uq_asset_groups_name_active ON public.asset_groups USING btree (name) WHERE (deleted_at IS NULL)"
+   ]
+  ],
+  "asset_identifiers": [
+   [
+    "ix_asset_identifiers_asset_id",
+    "CREATE INDEX ix_asset_identifiers_asset_id ON public.asset_identifiers USING btree (asset_id)"
+   ],
+   [
+    "pk_asset_identifiers",
+    "CREATE UNIQUE INDEX pk_asset_identifiers ON public.asset_identifiers USING btree (id)"
+   ],
+   [
+    "uq_asset_identifiers_primary",
+    "CREATE UNIQUE INDEX uq_asset_identifiers_primary ON public.asset_identifiers USING btree (asset_id, identifier_type) WHERE is_primary"
+   ],
+   [
+    "uq_asset_identifiers_type_value",
+    "CREATE UNIQUE INDEX uq_asset_identifiers_type_value ON public.asset_identifiers USING btree (identifier_type, value)"
+   ]
+  ],
+  "assets": [
+   [
+    "ix_assets_active_criticality",
+    "CREATE INDEX ix_assets_active_criticality ON public.assets USING btree (criticality, name) WHERE (deleted_at IS NULL)"
+   ],
+   [
+    "ix_assets_environment",
+    "CREATE INDEX ix_assets_environment ON public.assets USING btree (environment)"
+   ],
+   [
+    "ix_assets_tags",
+    "CREATE INDEX ix_assets_tags ON public.assets USING gin (tags)"
+   ],
+   [
+    "ix_assets_type_status",
+    "CREATE INDEX ix_assets_type_status ON public.assets USING btree (asset_type, status)"
+   ],
+   [
+    "ix_assets_updated_at",
+    "CREATE INDEX ix_assets_updated_at ON public.assets USING btree (updated_at)"
+   ],
+   [
+    "pk_assets",
+    "CREATE UNIQUE INDEX pk_assets ON public.assets USING btree (id)"
+   ],
+   [
+    "uq_assets_name_active",
+    "CREATE UNIQUE INDEX uq_assets_name_active ON public.assets USING btree (name) WHERE (deleted_at IS NULL)"
+   ]
+  ],
+  "audit_log": [
+   [
+    "ix_audit_log_action_created",
+    "CREATE INDEX ix_audit_log_action_created ON public.audit_log USING btree (action, created_at)"
+   ],
+   [
+    "ix_audit_log_created_at",
+    "CREATE INDEX ix_audit_log_created_at ON public.audit_log USING btree (created_at)"
+   ],
+   [
+    "ix_audit_log_request_id",
+    "CREATE INDEX ix_audit_log_request_id ON public.audit_log USING btree (request_id)"
+   ],
+   [
+    "ix_audit_log_resource",
+    "CREATE INDEX ix_audit_log_resource ON public.audit_log USING btree (resource_type, resource_id)"
+   ],
+   [
+    "ix_audit_log_user_created",
+    "CREATE INDEX ix_audit_log_user_created ON public.audit_log USING btree (user_id, created_at)"
+   ],
+   [
+    "pk_audit_log",
+    "CREATE UNIQUE INDEX pk_audit_log ON public.audit_log USING btree (id)"
+   ]
+  ],
+  "collectors": [
+   [
+    "ix_collectors_last_heartbeat",
+    "CREATE INDEX ix_collectors_last_heartbeat ON public.collectors USING btree (last_heartbeat)"
+   ],
+   [
+    "ix_collectors_status",
+    "CREATE INDEX ix_collectors_status ON public.collectors USING btree (status)"
+   ],
+   [
+    "pk_collectors",
+    "CREATE UNIQUE INDEX pk_collectors ON public.collectors USING btree (id)"
+   ],
+   [
+    "uq_collectors_collector_id",
+    "CREATE UNIQUE INDEX uq_collectors_collector_id ON public.collectors USING btree (collector_id)"
+   ]
+  ],
+  "dlq_records": [
+   [
+    "ix_dlq_records_pending",
+    "CREATE INDEX ix_dlq_records_pending ON public.dlq_records USING btree (created_at) WHERE (NOT resolved)"
+   ],
+   [
+    "ix_dlq_records_reason",
+    "CREATE INDEX ix_dlq_records_reason ON public.dlq_records USING btree (reason)"
+   ],
+   [
+    "ix_dlq_records_source_type",
+    "CREATE INDEX ix_dlq_records_source_type ON public.dlq_records USING btree (source_type)"
+   ],
+   [
+    "pk_dlq_records",
+    "CREATE UNIQUE INDEX pk_dlq_records ON public.dlq_records USING btree (id)"
+   ],
+   [
+    "uq_dlq_records_event_id",
+    "CREATE UNIQUE INDEX uq_dlq_records_event_id ON public.dlq_records USING btree (event_id)"
+   ]
+  ],
+  "event_notes": [
+   [
+    "ix_event_notes_event_created",
+    "CREATE INDEX ix_event_notes_event_created ON public.event_notes USING btree (event_id, created_at)"
+   ],
+   [
+    "ix_event_notes_user_id",
+    "CREATE INDEX ix_event_notes_user_id ON public.event_notes USING btree (user_id)"
+   ],
+   [
+    "pk_event_notes",
+    "CREATE UNIQUE INDEX pk_event_notes ON public.event_notes USING btree (id)"
+   ]
+  ],
+  "fp_feedback": [
+   [
+    "ix_fp_feedback_analyst_id",
+    "CREATE INDEX ix_fp_feedback_analyst_id ON public.fp_feedback USING btree (analyst_id)"
+   ],
+   [
+    "ix_fp_feedback_asset_id",
+    "CREATE INDEX ix_fp_feedback_asset_id ON public.fp_feedback USING btree (asset_id)"
+   ],
+   [
+    "ix_fp_feedback_features",
+    "CREATE INDEX ix_fp_feedback_features ON public.fp_feedback USING gin (features jsonb_path_ops)"
+   ],
+   [
+    "ix_fp_feedback_label",
+    "CREATE INDEX ix_fp_feedback_label ON public.fp_feedback USING btree (label)"
+   ],
+   [
+    "ix_fp_feedback_rule_created",
+    "CREATE INDEX ix_fp_feedback_rule_created ON public.fp_feedback USING btree (rule_id, created_at)"
+   ],
+   [
+    "pk_fp_feedback",
+    "CREATE UNIQUE INDEX pk_fp_feedback ON public.fp_feedback USING btree (id)"
+   ]
+  ],
+  "handoff_subscriptions": [
+   [
+    "ix_handoff_subscriptions_consumer",
+    "CREATE INDEX ix_handoff_subscriptions_consumer ON public.handoff_subscriptions USING btree (consumer)"
+   ],
+   [
+    "ix_handoff_subscriptions_is_active",
+    "CREATE INDEX ix_handoff_subscriptions_is_active ON public.handoff_subscriptions USING btree (is_active)"
+   ],
+   [
+    "pk_handoff_subscriptions",
+    "CREATE UNIQUE INDEX pk_handoff_subscriptions ON public.handoff_subscriptions USING btree (id)"
+   ],
+   [
+    "uq_handoff_subscriptions_name",
+    "CREATE UNIQUE INDEX uq_handoff_subscriptions_name ON public.handoff_subscriptions USING btree (name)"
+   ]
+  ],
+  "integrations": [
+   [
+    "ix_integrations_enabled_status",
+    "CREATE INDEX ix_integrations_enabled_status ON public.integrations USING btree (is_enabled, status)"
+   ],
+   [
+    "ix_integrations_kind",
+    "CREATE INDEX ix_integrations_kind ON public.integrations USING btree (kind)"
+   ],
+   [
+    "pk_integrations",
+    "CREATE UNIQUE INDEX pk_integrations ON public.integrations USING btree (id)"
+   ],
+   [
+    "uq_integrations_code",
+    "CREATE UNIQUE INDEX uq_integrations_code ON public.integrations USING btree (code)"
+   ]
+  ],
+  "log_sources": [
+   [
+    "ix_log_sources_asset_id",
+    "CREATE INDEX ix_log_sources_asset_id ON public.log_sources USING btree (asset_id)"
+   ],
+   [
+    "ix_log_sources_collector_id",
+    "CREATE INDEX ix_log_sources_collector_id ON public.log_sources USING btree (collector_id)"
+   ],
+   [
+    "ix_log_sources_enabled",
+    "CREATE INDEX ix_log_sources_enabled ON public.log_sources USING btree (enabled)"
+   ],
+   [
+    "ix_log_sources_is_active",
+    "CREATE INDEX ix_log_sources_is_active ON public.log_sources USING btree (is_active)"
+   ],
+   [
+    "ix_log_sources_last_event_at",
+    "CREATE INDEX ix_log_sources_last_event_at ON public.log_sources USING btree (last_event_at)"
+   ],
+   [
+    "ix_log_sources_last_seen",
+    "CREATE INDEX ix_log_sources_last_seen ON public.log_sources USING btree (last_seen)"
+   ],
+   [
+    "ix_log_sources_source_type",
+    "CREATE INDEX ix_log_sources_source_type ON public.log_sources USING btree (source_type)"
+   ],
+   [
+    "ix_log_sources_status",
+    "CREATE INDEX ix_log_sources_status ON public.log_sources USING btree (status)"
+   ],
+   [
+    "pk_log_sources",
+    "CREATE UNIQUE INDEX pk_log_sources ON public.log_sources USING btree (id)"
+   ],
+   [
+    "uq_log_sources_external_key",
+    "CREATE UNIQUE INDEX uq_log_sources_external_key ON public.log_sources USING btree (external_key) WHERE (external_key IS NOT NULL)"
+   ],
+   [
+    "uq_log_sources_name_active",
+    "CREATE UNIQUE INDEX uq_log_sources_name_active ON public.log_sources USING btree (name) WHERE (deleted_at IS NULL)"
+   ]
+  ],
+  "login_audit": [
+   [
+    "ix_login_audit_created_at",
+    "CREATE INDEX ix_login_audit_created_at ON public.login_audit USING btree (created_at)"
+   ],
+   [
+    "ix_login_audit_ip",
+    "CREATE INDEX ix_login_audit_ip ON public.login_audit USING btree (ip)"
+   ],
+   [
+    "ix_login_audit_result_created",
+    "CREATE INDEX ix_login_audit_result_created ON public.login_audit USING btree (result, created_at)"
+   ],
+   [
+    "ix_login_audit_username_created",
+    "CREATE INDEX ix_login_audit_username_created ON public.login_audit USING btree (username_attempted, created_at)"
+   ],
+   [
+    "pk_login_audit",
+    "CREATE UNIQUE INDEX pk_login_audit ON public.login_audit USING btree (id)"
+   ]
+  ],
+  "permissions": [
+   [
+    "ix_permissions_resource",
+    "CREATE INDEX ix_permissions_resource ON public.permissions USING btree (resource)"
+   ],
+   [
+    "pk_permissions",
+    "CREATE UNIQUE INDEX pk_permissions ON public.permissions USING btree (id)"
+   ],
+   [
+    "uq_permissions_code",
+    "CREATE UNIQUE INDEX uq_permissions_code ON public.permissions USING btree (code)"
+   ]
+  ],
+  "role_data_scopes": [
+   [
+    "ix_role_data_scopes_asset_group_id",
+    "CREATE INDEX ix_role_data_scopes_asset_group_id ON public.role_data_scopes USING btree (asset_group_id)"
+   ],
+   [
+    "pk_role_data_scopes",
+    "CREATE UNIQUE INDEX pk_role_data_scopes ON public.role_data_scopes USING btree (role_id, asset_group_id)"
+   ]
+  ],
+  "role_permissions": [
+   [
+    "pk_role_permissions",
+    "CREATE UNIQUE INDEX pk_role_permissions ON public.role_permissions USING btree (role_id, permission_id)"
+   ]
+  ],
+  "roles": [
+   [
+    "ix_roles_is_system",
+    "CREATE INDEX ix_roles_is_system ON public.roles USING btree (is_system)"
+   ],
+   [
+    "pk_roles",
+    "CREATE UNIQUE INDEX pk_roles ON public.roles USING btree (id)"
+   ],
+   [
+    "uq_roles_name",
+    "CREATE UNIQUE INDEX uq_roles_name ON public.roles USING btree (name)"
+   ]
+  ],
+  "rules": [
+   [
+    "ix_rules_groups",
+    "CREATE INDEX ix_rules_groups ON public.rules USING gin (groups)"
+   ],
+   [
+    "ix_rules_is_enabled",
+    "CREATE INDEX ix_rules_is_enabled ON public.rules USING btree (is_enabled)"
+   ],
+   [
+    "ix_rules_level",
+    "CREATE INDEX ix_rules_level ON public.rules USING btree (level)"
+   ],
+   [
+    "ix_rules_mitre_techniques",
+    "CREATE INDEX ix_rules_mitre_techniques ON public.rules USING gin (mitre_techniques)"
+   ],
+   [
+    "pk_rules",
+    "CREATE UNIQUE INDEX pk_rules ON public.rules USING btree (rule_id)"
+   ]
+  ],
+  "saved_views": [
+   [
+    "ix_saved_views_user_name",
+    "CREATE INDEX ix_saved_views_user_name ON public.saved_views USING btree (user_id, name)"
+   ],
+   [
+    "pk_saved_views",
+    "CREATE UNIQUE INDEX pk_saved_views ON public.saved_views USING btree (id)"
+   ]
+  ],
+  "sessions": [
+   [
+    "ix_sessions_expires_at",
+    "CREATE INDEX ix_sessions_expires_at ON public.sessions USING btree (expires_at)"
+   ],
+   [
+    "ix_sessions_user_id",
+    "CREATE INDEX ix_sessions_user_id ON public.sessions USING btree (user_id)"
+   ],
+   [
+    "pk_sessions",
+    "CREATE UNIQUE INDEX pk_sessions ON public.sessions USING btree (id)"
+   ],
+   [
+    "uq_sessions_refresh_token_hash",
+    "CREATE UNIQUE INDEX uq_sessions_refresh_token_hash ON public.sessions USING btree (refresh_token_hash)"
+   ]
+  ],
+  "system_settings": [
+   [
+    "ix_system_settings_category",
+    "CREATE INDEX ix_system_settings_category ON public.system_settings USING btree (category)"
+   ],
+   [
+    "pk_system_settings",
+    "CREATE UNIQUE INDEX pk_system_settings ON public.system_settings USING btree (key)"
+   ]
+  ],
+  "user_roles": [
+   [
+    "ix_user_roles_role_id",
+    "CREATE INDEX ix_user_roles_role_id ON public.user_roles USING btree (role_id)"
+   ],
+   [
+    "ix_user_roles_user_id",
+    "CREATE INDEX ix_user_roles_user_id ON public.user_roles USING btree (user_id)"
+   ],
+   [
+    "pk_user_roles",
+    "CREATE UNIQUE INDEX pk_user_roles ON public.user_roles USING btree (user_id, role_id)"
+   ]
+  ],
+  "users": [
+   [
+    "ix_users_is_active",
+    "CREATE INDEX ix_users_is_active ON public.users USING btree (is_active)"
+   ],
+   [
+    "ix_users_is_locked",
+    "CREATE INDEX ix_users_is_locked ON public.users USING btree (is_locked)"
+   ],
+   [
+    "pk_users",
+    "CREATE UNIQUE INDEX pk_users ON public.users USING btree (id)"
+   ],
+   [
+    "uq_users_email_active",
+    "CREATE UNIQUE INDEX uq_users_email_active ON public.users USING btree (email) WHERE (deleted_at IS NULL)"
+   ],
+   [
+    "uq_users_username_active",
+    "CREATE UNIQUE INDEX uq_users_username_active ON public.users USING btree (username) WHERE (deleted_at IS NULL)"
+   ]
+  ]
+ },
+ "discrepancies": {
+  "alert_notes": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "alerts_state": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "api_keys": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "asset_group_members": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "asset_groups": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "asset_identifiers": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "assets": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "audit_log": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "collectors": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "dlq_records": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "event_notes": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "fp_feedback": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "handoff_subscriptions": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "integrations": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "log_sources": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "login_audit": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "normalized_events": {
+   "status": "MODEL_ONLY_MISSING_IN_LIVE",
+   "model_cols": [
+    "event_id",
+    "raw_ref",
+    "event_timestamp",
+    "source_type",
+    "source_name",
+    "source_ip",
+    "destination_ip",
+    "hostname",
+    "asset_id",
+    "event_category",
+    "event_action",
+    "event_outcome",
+    "severity",
+    "severity_label",
+    "username",
+    "rule_id",
+    "quality_status",
+    "parser_name",
+    "dropped_fields",
+    "payload",
+    "raw_message",
+    "collectors_ref",
+    "id",
+    "created_at"
+   ]
+  },
+  "permissions": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "role_data_scopes": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "role_permissions": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "roles": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "rules": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "saved_views": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "sessions": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "system_settings": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "user_roles": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  },
+  "users": {
+   "status": "both",
+   "missing_in_live": [],
+   "extra_in_live": []
+  }
+ },
+ "normalized_events_orm": {
+  "columns": [
+   {
+    "name": "event_id",
+    "type": "VARCHAR(64)",
+    "nullable": false,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "raw_ref",
+    "type": "VARCHAR(255)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "event_timestamp",
+    "type": "DATETIME",
+    "nullable": false,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "source_type",
+    "type": "VARCHAR(32)",
+    "nullable": false,
+    "pk": false,
+    "server_default": "'unknown'"
+   },
+   {
+    "name": "source_name",
+    "type": "VARCHAR(128)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "source_ip",
+    "type": "VARCHAR(64)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "destination_ip",
+    "type": "VARCHAR(64)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "hostname",
+    "type": "VARCHAR(128)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "asset_id",
+    "type": "VARCHAR(64)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "event_category",
+    "type": "VARCHAR(64)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "event_action",
+    "type": "VARCHAR(96)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "event_outcome",
+    "type": "VARCHAR(24)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "severity",
+    "type": "SMALLINT",
+    "nullable": false,
+    "pk": false,
+    "server_default": "5"
+   },
+   {
+    "name": "severity_label",
+    "type": "VARCHAR(24)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "username",
+    "type": "VARCHAR(128)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "rule_id",
+    "type": "VARCHAR(32)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "quality_status",
+    "type": "VARCHAR(16)",
+    "nullable": false,
+    "pk": false,
+    "server_default": "'complete'"
+   },
+   {
+    "name": "parser_name",
+    "type": "VARCHAR(96)",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "dropped_fields",
+    "type": "JSONB",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "payload",
+    "type": "JSONB",
+    "nullable": false,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "raw_message",
+    "type": "TEXT",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "collectors_ref",
+    "type": "JSONB",
+    "nullable": true,
+    "pk": false,
+    "server_default": null
+   },
+   {
+    "name": "id",
+    "type": "BIGINT",
+    "nullable": false,
+    "pk": true,
+    "server_default": "Identity(always=True)"
+   },
+   {
+    "name": "created_at",
+    "type": "DATETIME",
+    "nullable": false,
+    "pk": false,
+    "server_default": "now()"
+   }
+  ],
+  "foreign_keys": [],
+  "indexes": [
+   [
+    "ix_normalized_events_asset",
+    [
+     "asset_id"
+    ]
+   ],
+   [
+    "ix_normalized_events_ts",
+    [
+     "event_timestamp"
+    ]
+   ],
+   [
+    "ix_normalized_events_search",
+    [
+     "source_ip",
+     "hostname"
+    ]
+   ],
+   [
+    "ix_normalized_events_severity",
+    [
+     "severity"
+    ]
+   ],
+   [
+    "ix_normalized_events_source",
+    [
+     "source_type",
+     "event_timestamp"
+    ]
+   ]
+  ]
+ },
+ "raw_event_search": {
+  "refs": [
+   [
+    "raw_events",
+    "backend\\app\\modules\\events\\service.py"
+   ],
+   [
+    "raw_events",
+    "reports\\database_audit.md"
+   ],
+   [
+    "raw_payload",
+    "backend\\agents\\sime_agent\\__init__.py"
+   ],
+   [
+    "raw_payload",
+    "backend\\agents\\sime_agent\\base.py"
+   ],
+   [
+    "raw_payload",
+    "backend\\agents\\sime_agent\\linux_agent.py"
+   ],
+   [
+    "raw_payload",
+    "backend\\agents\\sime_agent\\windows_agent.py"
+   ],
+   [
+    "raw_payload",
+    "reports\\database_audit.md"
+   ],
+   [
+    "raw_ref",
+    "backend\\app\\db\\models\\events.py"
+   ],
+   [
+    "raw_ref",
+    "backend\\app\\db\\models\\quality.py"
+   ],
+   [
+    "raw_ref",
+    "backend\\app\\modules\\authentication\\service.py"
+   ],
+   [
+    "raw_ref",
+    "backend\\app\\modules\\events\\pg_repository.py"
+   ],
+   [
+    "raw_ref",
+    "backend\\app\\modules\\ingestion\\service.py"
+   ],
+   [
+    "raw_ref",
+    "backend\\app\\modules\\normalization\\service.py"
+   ],
+   [
+    "raw_ref",
+    "backend\\migrations\\versions\\5637c15ca53a_initial_schema.py"
+   ],
+   [
+    "raw_ref",
+    "database\\SCHEMA.md"
+   ],
+   [
+    "raw_ref",
+    "database\\migrations\\versions\\20260922_1100_assets_alerts_ops.py"
+   ],
+   [
+    "raw_ref",
+    "database\\migrations\\versions\\20261030_0004_normalized_events.py"
+   ],
+   [
+    "raw_ref",
+    "docs\\implementation-audit.md"
+   ],
+   [
+    "raw_ref",
+    "documentation\\ARCHITECTURE.md"
+   ],
+   [
+    "raw_ref",
+    "reports\\database_audit.md"
+   ],
+   [
+    "raw_written",
+    "backend\\app\\modules\\ingestion\\router.py"
+   ],
+   [
+    "raw_written",
+    "backend\\app\\modules\\ingestion\\service.py"
+   ],
+   [
+    "raw_written",
+    "reports\\database_audit.md"
+   ]
+  ]
+ }
+}

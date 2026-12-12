@@ -1,0 +1,5 @@
+{"timestamp":"2026-03-22T09:14:03Z","level":"WARN","logger":"app.auth","message":"Login failed","user":"a.ali","ip":"203.0.113.44","app":"web-portal","status":"failure","reason":"invalid_credentials"}
+{"timestamp":"2026-03-22T09:14:05Z","level":"WARN","logger":"app.auth","message":"Login failed","user":"admin","ip":"203.0.113.44","app":"web-portal","status":"failure","reason":"user_not_found"}
+{"timestamp":"2026-03-22T09:15:02Z","level":"INFO","logger":"app.auth","message":"Login successful","user":"a.ali","ip":"10.10.0.7","app":"web-portal","status":"success","session_id":"s-9f4a1c2e"}
+{"timestamp":"2026-03-22T09:21:47Z","level":"ERROR","logger":"app.payments","message":"Payment amount anomaly: negative total","user":"admin","ip":"10.10.0.7","app":"web-portal","status":"failure","reason":"negative_total","order_id":"ORD-88213"}
+{"timestamp":"2026-03-22T09:22:05Z","level":"INFO","logger":"app.catalog","message":"Product updated","user":"a.ali","ip":"10.10.0.7","app":"web-portal","status":"success","product_id":"P-7714"}

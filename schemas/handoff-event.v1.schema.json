@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sime.local/schemas/handoff-event.v1.schema.json",
+  "title": "SOC Handoff Event v1",
+  "type": "object",
+  "required": ["event_id", "@timestamp", "event", "collector", "pipeline"],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1},
+    "@timestamp": {"type": "string", "format": "date-time"},
+    "source": {"type": ["object", "null"]},
+    "destination": {"type": ["object", "null"]},
+    "event": {"type": "object"},
+    "host": {"type": ["object", "null"]},
+    "user": {"type": ["object", "null"]},
+    "rule": {"type": ["object", "null"]},
+    "message": {"type": ["string", "null"]},
+    "collector": {"type": "object"},
+    "pipeline": {"type": "object"},
+    "soc": {"type": ["object", "null"]}
+  },
+  "additionalProperties": true
+}

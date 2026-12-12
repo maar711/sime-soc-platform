@@ -1,0 +1,47 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات التطبيقات (JSON عام) → ECS — المرحلة 3 / المهمة 33
+# ─────────────────────────────────────────────────────────────────────────
+# تطبيقات حديثة تُسجّل JSON — الحقول نأخذها كما هي ونخزّنها في ECS.
+# ─────────────────────────────────────────────────────────────────────────
+# المبدأ: حقل JSON يطابق معرّفاً ECS نعيّنه مباشرة، وما لا يطابق يُسقَط
+# ويُسجَّل في dropped_fields.
+
+field_map:
+  # تطبيع الحقل الأصلي → ECS
+  timestamp: "@timestamp"
+  level: log.level
+  logger: log.logger
+  message: message
+  user: user.name
+  ip: source.ip
+  app: labels.app
+  service: labels.service
+  status: event.outcome
+  reason: event.reason
+  event: event.action
+  request_id: labels.request_id
+  correlation_id: labels.correlation_id
+
+# تعيين الحالة إلى outcome:
+outcome_map:
+  failure: failure
+  failed: failure
+  error: failure
+  success: success
+  ok: success
+  unknown: unknown
+
+# مستوى السجل إلى خطورة:
+severity_by_log_level:
+  DEBUG: 1
+  INFO: 3
+  NOTICE: 4
+  WARN: 6
+  WARNING: 6
+  ERROR: 9
+  CRITICAL: 12
+  FATAL: 13
+
+default:
+  category: [application]
+  severity: 4

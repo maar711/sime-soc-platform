@@ -1,0 +1,105 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات خدمة VPN → ECS — عائلة مصدر مستقلة ضمن المصادر الثمانية
+# ─────────────────────────────────────────────────────────────────────────
+# يغطّي: OpenVPN، IPsec/strongSwan/charon، WireGuard، Windows RAS،
+# Cisco AnyConnect/ASA SSL VPN، وOPNsense VPN.
+# ─────────────────────────────────────────────────────────────────────────
+
+patterns:
+  # OpenVPN: 10.0.0.5:52344 peer connection established / Initialization Sequence Completed
+  - name: openvpn_connected
+    regex: '(?i)openvpn.*?(\d{1,3}(?:\.\d{1,3}){3}):(\d+).*?(?:peer\s+connection\s+established|Initialization\s+Sequence\s+Completed|connected|authenticated)'
+    event:
+      category: [authentication, network]
+      type: [start, allowed]
+      action: vpn_session_started
+      outcome: success
+      severity: 5
+    captures:
+      source.ip: 1
+      source.port: 2
+
+  # OpenVPN failure: AUTH_FAILED / TLS Error / VERIFY ERROR / rejected
+  - name: openvpn_failed
+    regex: '(?i)openvpn.*?(?:AUTH_FAILED|authentication\s+failed|TLS\s+Error|VERIFY\s+ERROR|rejected|disconnected)'
+    event:
+      category: [authentication, network]
+      type: [start, denied]
+      action: vpn_session_failed
+      outcome: failure
+      severity: 8
+
+  # strongSwan / charon: IKE_SA ... established / CHILD_SA ... established
+  - name: ipsec_established
+    regex: '(?i)(?:charon|ipsec|ikev?2?)[^:]*?:.*?(?:IKE_SA|CHILD_SA).*?(?:established|up)\b'
+    event:
+      category: [authentication, network]
+      type: [start, allowed]
+      action: vpn_session_started
+      outcome: success
+      severity: 5
+
+  # strongSwan / charon failure
+  - name: ipsec_failed
+    regex: '(?i)(?:charon|ipsec|ikev?2?).*?(?:failed|timeout|no\s+proposal|authentication\s+failed|rejected|invalid\s+KE)'
+    event:
+      category: [authentication, network]
+      type: [start, denied]
+      action: vpn_session_failed
+      outcome: failure
+      severity: 8
+
+  # WireGuard handshake / peer
+  - name: wireguard_handshake
+    regex: '(?i)wireguard.*?(?:handshake|peer|keypair|session)'
+    event:
+      category: [authentication, network]
+      type: [start, allowed]
+      action: vpn_session_started
+      outcome: success
+      severity: 5
+
+  # Windows RAS / RemoteAccess / OPNsense VPN
+  - name: windows_ras_connected
+    regex: '(?i)(?:RAS|RemoteAccess|VPN|IPsec).*?(?:connected|established|authenticated|session\s+started)'
+    event:
+      category: [authentication, network]
+      type: [start, allowed]
+      action: vpn_session_started
+      outcome: success
+      severity: 5
+
+  - name: windows_ras_failed
+    regex: '(?i)(?:RAS|RemoteAccess|VPN|IPsec).*?(?:failed|rejected|denied|disconnected|authentication\s+failure)'
+    event:
+      category: [authentication, network]
+      type: [start, denied]
+      action: vpn_session_failed
+      outcome: failure
+      severity: 8
+
+  # Cisco ASA / AnyConnect SSL VPN
+  - name: cisco_anyconnect
+    regex: '(?i)(?:AnyConnect|SSL\s+VPN|%ASA-).*?(?:session|connection|login).*?(\d{1,3}(?:\.\d{1,3}){3})'
+    event:
+      category: [authentication, network]
+      type: [start, allowed]
+      action: vpn_session_started
+      outcome: success
+      severity: 5
+    captures:
+      source.ip: 1
+
+  # Generic VPN activity without a parseable outcome
+  - name: vpn_generic
+    regex: '(?i)\b(?:VPN|OpenVPN|WireGuard|IPsec|IKE|AnyConnect|RAS)\b'
+    event:
+      category: [authentication, network]
+      type: [info]
+      action: vpn_activity
+      outcome: unknown
+      severity: 5
+
+default:
+  category: [authentication, network]
+  severity: 5

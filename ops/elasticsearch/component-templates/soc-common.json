@@ -1,0 +1,31 @@
+/**
+ * مكوّن مشترك — حقول تُستخدم في كل فهارس SOC.
+ * dynamic: false حتى لا تنفجر فهارس السجل الخام بحقول عشوائية.
+ */
+{
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "index.refresh_interval": "5s",
+      "index.lifecycle.name": "soc-policy-default"
+    },
+    "mappings": {
+      "dynamic": "false",
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "event_id": { "type": "keyword" },
+        "event_version": { "type": "keyword" },
+        "message": { "type": "text" },
+        "tags": { "type": "keyword" },
+        "labels": { "type": "object" },
+        "processed_at": { "type": "date" },
+        "ingest_timestamp": { "type": "date" }
+      }
+    }
+  },
+  "_meta": {
+    "description": "الحقول المشتركة عبر كل فهارس منصة SOC.",
+    "version": 1
+  }
+}

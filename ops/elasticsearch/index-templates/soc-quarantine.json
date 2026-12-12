@@ -1,0 +1,18 @@
+/**
+ * قالب الفهرس soc-quarantine-* — يجمع soc-common + soc-quarantine.
+ */
+{
+  "index_patterns": ["soc-quarantine-*"],
+  "priority": 110,
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-quarantine",
+      "index.lifecycle.rollover_alias": "soc-quarantine"
+    }
+  },
+  "composed_of": ["soc-common", "soc-quarantine"],
+  "_meta": {
+    "description": "فهرس الأحداث المحجورة — مستندات فشل التحقق، dynamic:false.",
+    "version": 1
+  }
+}

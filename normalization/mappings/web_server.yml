@@ -1,0 +1,75 @@
+# ─────────────────────────────────────────────────────────────────────────
+# تعيين سجلات خوادم الويب (nginx / apache) → ECS — المرحلة 3 / المهمة 33
+# ─────────────────────────────────────────────────────────────────────────
+patterns:
+  # صيغة Combined Log — nginx و apache متطابقتان في هذا الجزء.
+  #   $remote - $user [$time] "$method $path $proto" $status $bytes "$ref" "$ua"
+  - name: http_access
+    regex: '^(\S+) - (\S+) \[([^\]]+)\] "(\S+) (\S+) (\S+)" (\d+) (\d+) "([^"]*)" "([^"]*)"'
+    event:
+      category: [web]
+      type: [access, info]
+      action: http_request
+      outcome: success
+      severity: 4
+    captures:
+      source.ip: 1
+      user.name: 2
+      network.protocol: 6
+      labels.http_status_code: 7
+      message: line
+
+  # ─── استثناءات معروفة ────────────────────────────────────────────────
+  # SQL injection — في الـ path (يمشي مع النمط العام لكن نعلوه)
+  - name: http_sqli_attempt
+    regex: "(?i).*(?:'|\"|%27|OR 1=1|UNION SELECT|DROP TABLE).*"
+    event:
+      category: [web]
+      type: [denied, intrusion_detection]
+      action: sqli_attempt
+      outcome: failure
+      severity: 10
+    captures:
+      message: line
+
+  # XSS — في المسار/المرجع
+  - name: http_xss_attempt
+    regex: '(?i).*(<script>|%3Cscript|javascript:|onerror=).*'
+    event:
+      category: [web]
+      type: [denied, intrusion_detection]
+      action: xss_attempt
+      outcome: failure
+      severity: 9
+    captures:
+      message: line
+
+  # فيضان 404 — محاولة مسح
+  - name: http_scan_404
+    regex: '^(\S+) .* "(?:GET|POST) (\S+)" 404 .*"(.*)"$'
+    event:
+      category: [web]
+      type: [denied, info]
+      action: http_404_scan
+      outcome: failure
+      severity: 6
+    captures:
+      source.ip: 1
+      message: scan_target
+
+  # خطأ خادم (nginx error log)
+  - name: http_server_error
+    regex: '\[error\] \d+#\d+: \*\d+ open\(\) "(\S+)" failed \((.*)\)'
+    event:
+      category: [web]
+      type: [error]
+      action: file_access_failed
+      outcome: failure
+      severity: 5
+    captures:
+      file.path: 1
+      message: error_detail
+
+default:
+  category: [web]
+  severity: 4

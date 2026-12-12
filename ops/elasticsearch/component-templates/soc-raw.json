@@ -1,0 +1,55 @@
+/**
+ * مكوّن السجل الخام — الحقول التي يكتبها Filebeat/Mufti للطبقة الخام.
+ */
+{
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "soc-policy-raw"
+    },
+    "mappings": {
+      "dynamic": "false",
+      "properties": {
+        "raw_id": { "type": "keyword" },
+        "collector_id": { "type": "keyword" },
+        "collector_type": { "type": "keyword" },
+        "source_type": { "type": "keyword" },
+        "source_name": { "type": "keyword" },
+        "source_ip": { "type": "ip" },
+        "source_hostname": { "type": "keyword" },
+        "collected_at": { "type": "date" },
+        "received_at": { "type": "date" },
+        "original": { "type": "text", "index": false },
+        "original_format": { "type": "keyword" },
+        "encoding": { "type": "keyword" },
+        "byte_size": { "type": "integer" },
+        "file": {
+          "type": "object",
+          "properties": {
+            "path": { "type": "keyword" },
+            "offset": { "type": "long" }
+          }
+        },
+        "host": {
+          "type": "object",
+          "properties": {
+            "hostname": { "type": "keyword" },
+            "ip": { "type": "ip" }
+          }
+        },
+        "sha256": { "type": "keyword" },
+        "prev_hash": { "type": "keyword" },
+        "chain_position": { "type": "long" },
+        "parsed": { "type": "boolean" },
+        "processing": {
+          "type": "object",
+          "properties": {
+            "status": { "type": "keyword" },
+            "processed_at": { "type": "date" },
+            "event_id": { "type": "keyword" }
+          }
+        },
+        "extra": { "type": "object", "enabled": false }
+      }
+    }
+  }
+}
